@@ -1,0 +1,41 @@
+# Caddy сам получает и продлевает сертификат Let's Encrypt для {$DOMAIN}.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# API Mini App и webhook бота — на backend.
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+	handle /webhook {
+		reverse_proxy backend:8000
+	}
+
+	# Всё остальное — статика Mini App (SPA: неизвестные пути отдают index.html).
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	# Файлы сборки с хешем в имени можно кешировать навсегда, index.html — нет.
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	@html path / /index.html
+	header @html Cache-Control "no-cache"
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

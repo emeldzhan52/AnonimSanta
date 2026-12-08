@@ -110,3 +110,120 @@ Telegram открывает Mini App только по HTTPS, поэтому л�
 7. `/cancel` во время ввода отменяет отправку.
 
 Для кнопки «✉️ Написать подопечному» на открытке в Mini App должен быть задан `BOT_USERNAME` в `.env`.
+
+## Продакшен: VPS + Docker
+
+В проде всё работает в трёх контейнерах (`docker-compose.yml`):
+
+- **caddy** — сам получает и продлевает HTTPS-сертификат Let's Encrypt для домена, раздаёт собранную Mini App (статика) и проксирует `/api` и `/webhook` на backend;
+- **backend** — бот и API в одном процессе; при старте контейнера применяет миграции Alembic (`alembic upgrade head`), бот получает апдейты через **webhook** с секретным токеном;
+- **db** — PostgreSQL 17, данные в docker volume `pgdata` (переживают перезапуск и пересборку).
+
+Режим бота переключается переменной `BOT_MODE`: `polling` (по умолчанию, для разработки) или `webhook` (в `docker-compose.yml` задан всегда). В webhook-режиме бот при старте вызывает `setWebhook` с `secret_token=WEBHOOK_SECRET`, и backend отвечает 401 на любой запрос к `/webhook` без правильного заголовка `X-Telegram-Bot-Api-Secret-Token`.
+
+### 1. Какой VPS взять
+
+Боту хватит самого маленького тарифа: **1 vCPU, 1 ГБ RAM, 10–20 ГБ диска**, Ubuntu 24.04 LTS. Подойдёт любой провайдер с публичным IPv4 (Hetzner, DigitalOcean, Timeweb Cloud, Selectel и т. п.). Лучше выбрать дата-центр в Европе (Нидерланды, Германия, Финляндия): серверу нужен стабильный доступ к `api.telegram.org`.
+
+Подключись к серверу и поставь Docker (вместе с ним ставится `docker compose`):
+
+```bash
+ssh root@<IP-сервера>
+curl -fsSL https://get.docker.com | sh
+# файрвол: открыть только SSH и веб
+ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443 && ufw --force enable
+```
+
+### 2. Направить домен на сервер
+
+Купи домен (или возьми поддомен своего) и в панели DNS у регистратора добавь запись:
+
+| Тип | Имя | Значение |
+|-----|-----|----------|
+| A | `santa` (или `@` для корня) | IPv4 сервера |
+
+Проверь, что запись разошлась (может занять от минут до пары часов): `ping santa.example.com` должен показывать IP сервера. Пока домен не смотрит на сервер, Caddy не получит сертификат. Порты 80 и 443 должны быть открыты.
+
+### 3. Заполнить .env
+
+```bash
+git clone https://github.com/emeldzhan52/anonimsanta.git && cd anonimsanta
+cp .env.example .env
+openssl rand -hex 24   # → POSTGRES_PASSWORD
+openssl rand -hex 32   # → WEBHOOK_SECRET
+nano .env
+chmod 600 .env
+```
+
+Для прода в `.env` обязательны:
+
+| Переменная | Что вписать |
+|------------|-------------|
+| `BOT_TOKEN` | токен от @BotFather |
+| `BOT_USERNAME` | username бота без `@` |
+| `DOMAIN` | домен из шага 2, без `https://`, например `santa.example.com` |
+| `ACME_EMAIL` | твоя почта для Let's Encrypt |
+| `POSTGRES_PASSWORD` | результат `openssl rand -hex 24` (только буквы и цифры: пароль подставляется в URL базы) |
+| `WEBHOOK_SECRET` | результат `openssl rand -hex 32` |
+
+`BOT_MODE`, `WEBAPP_URL`, `DATABASE_URL` и `DEBUG` в проде можно не трогать: `docker-compose.yml` сам задаёт webhook, `https://<DOMAIN>`, PostgreSQL и `DEBUG=false`.
+
+### 4. Запустить
+
+```bash
+docker compose up -d --build
+docker compose ps                 # все три сервиса Up, backend — (healthy)
+docker compose logs -f backend    # «Running upgrade … » и «Webhook установлен: https://…/webhook»
+curl https://santa.example.com/api/health   # {"ok":true}
+```
+
+Проверить, что Telegram видит webhook (токен подставь свой, никому не показывай вывод с токеном):
+
+```bash
+curl "https://api.telegram.org/bot<BOT_TOKEN>/getWebhookInfo"
+# url должен быть https://santa.example.com/webhook, last_error_message — пустым
+```
+
+Обновление до новой версии кода: `git pull && docker compose up -d --build` (миграции применятся сами при старте backend).
+
+> **Один токен — один режим.** Пока у бота стоит webhook, polling с тем же токеном не работает (Telegram отвечает 409 Conflict). Для разработки на своём компьютере заведи в @BotFather отдельного тестового бота и пропиши его токен в локальный `.env`.
+
+### 5. Прописать Mini App в BotFather
+
+Бот сам подставляет адрес Mini App (`https://<DOMAIN>/?game=<id>`) в кнопку «🎡 Крутить колесо», поэтому для игры этого достаточно. Чтобы Mini App была привязана к боту и в Telegram (ссылки вида `t.me/<BOT_USERNAME>?startapp=game_<id>` открывают колесо нужной игры), пропиши её адрес:
+
+1. В @BotFather: `/mybots` → выбери бота → **Bot Settings** → **Configure Mini App** → **Enable Mini App**.
+2. Пришли адрес `https://santa.example.com` (твой `DOMAIN`, обязательно с `https://`).
+
+Кнопку меню (**Menu Button**) на Mini App ставить не нужно: без номера игры приложение покажет «Не указана игра. Открой приложение по кнопке из бота».
+
+### 6. Бэкап базы
+
+Сделать дамп (сжатый формат PostgreSQL):
+
+```bash
+mkdir -p ~/backups
+docker compose exec -T db pg_dump -U santa -Fc santa > ~/backups/santa-$(date +%F).dump
+```
+
+Автоматически каждую ночь в 03:00 с хранением 14 дней (`crontab -e`, путь к проекту поправь):
+
+```cron
+0 3 * * * cd /root/anonimsanta && docker compose exec -T db pg_dump -U santa -Fc santa > /root/backups/santa-$(date +\%F).dump && find /root/backups -name 'santa-*.dump' -mtime +14 -delete
+```
+
+Скачать бэкап к себе на компьютер (бэкап на том же сервере не спасёт, если пропадёт сервер):
+
+```bash
+scp root@<IP-сервера>:~/backups/santa-2026-12-24.dump .
+```
+
+Восстановить из дампа (перезапишет текущие данные):
+
+```bash
+docker compose stop backend
+docker compose exec -T db pg_restore -U santa -d santa --clean --if-exists < ~/backups/santa-2026-12-24.dump
+docker compose start backend
+```
+
+Полезное: `docker compose logs -f` (логи всех сервисов), `docker compose restart backend`, `docker compose down` (остановить; данные в volume сохранятся). **Не** запускай `docker compose down -v` — флаг `-v` удаляет volume с базой.

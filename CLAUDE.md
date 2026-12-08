@@ -11,13 +11,15 @@ backend/                 Python 3.12, uv, pyproject.toml
     main.py              FastAPI + бот (polling в dev) в одном процессе через lifespan
     db/                  модели SQLAlchemy 2 (models.py) и движок/сессия (session.py)
     bot/                 aiogram 3: setup.py (диспетчер), handlers/ (роутеры), texts.py,
-                         keyboards.py, callbacks.py, middlewares.py (сессия БД), broadcast.py
+                         keyboards.py, callbacks.py, middlewares.py (сессия БД), broadcast.py,
+                         webhook.py (POST /webhook, проверка secret_token, setWebhook с повторами)
     api/                 роутеры FastAPI под /api: auth.py (initData), games.py (Mini App), deps.py
     services/            бизнес-логика: repo.py (данные), draw.py (жеребьёвка), games.py (сценарии бота),
                          miniapp.py (логика Mini App),
                          chat.py (анонимная переписка: пары, лимиты, сохранение)
   alembic/               миграции (async env.py, render_as_batch для SQLite)
   tests/                 pytest + pytest-asyncio (asyncio_mode=auto), httpx
+  Dockerfile             multi-stage (uv → slim), пользователь santa; docker-entrypoint.sh: alembic upgrade head + uvicorn
 webapp/                  React + Vite + TypeScript (Mini App), прокси /api → :8000
   src/telegram.ts        обёртка над window.Telegram.WebApp (telegram-web-app.js в index.html)
   src/api.ts             клиент API: «tma <initData>», в dev вне Telegram «debug <VITE_DEBUG_USER_ID>»
@@ -27,7 +29,10 @@ webapp/                  React + Vite + TypeScript (Mini App), прокси /api
   src/decor/             оформление: Snow (canvas, ≤60 снежинок), Garland, Tree, celebrate (конфетти + haptic),
                          useReducedMotion; RecipientCard.tsx — открытка с flip
 
-.env.example             BOT_TOKEN, BOT_USERNAME, WEBAPP_URL, DATABASE_URL
+webapp/Dockerfile        npm run build → образ caddy:2-alpine со статикой в /srv
+deploy/Caddyfile         HTTPS по {$DOMAIN}, /api/* и /webhook → backend:8000, остальное — SPA
+docker-compose.yml       прод: db (postgres, volume pgdata), backend (BOT_MODE=webhook), caddy (80/443)
+.env.example             dev-переменные + прод (DOMAIN, ACME_EMAIL, POSTGRES_PASSWORD, WEBHOOK_SECRET)
 ```
 
 ## Команды
@@ -45,6 +50,10 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy app tests
 cd webapp && npm install
 npm run dev
 npm run typecheck && npm run lint && npm test && npm run build   # lint = eslint + oxlint
+
+# прод (на сервере, нужен заполненный .env)
+docker compose up -d --build
+docker compose exec -T db pg_dump -U santa -Fc santa > backup.dump
 ```
 
 ## Правила
@@ -71,4 +80,7 @@ npm run typecheck && npm run lint && npm test && npm run build   # lint = eslint
 - TypeScript в webapp — 6.0: typescript-eslint пока не поддерживает TS 7. Не обновлять до 7, пока поддержка не появится.
 - Ошибки: бот — `app/bot/errors.py::on_error` (лог + вежливый ответ), API — обработчик в `main.py` (500 без деталей). Логи — `app/logging_config.py`.
 - ID игр из внешних источников (URL, callback_data) ограничены 1…2³¹−1 — подделка не должна ронять БД.
+- Бот: `BOT_MODE=polling` в dev, `webhook` в проде. Webhook принимает апдейт только с верным `X-Telegram-Bot-Api-Secret-Token` (`hmac.compare_digest`), отвечает 200 сразу, обработка — в фоне (`BotRuntime`). При остановке webhook не удаляется.
+- Uvicorn в контейнере — один воркер: бот и фоновые задачи живут в процессе. Не масштабировать backend репликами.
+- Миграции применяет entrypoint контейнера при каждом старте; новые миграции должны работать и на SQLite, и на PostgreSQL.
 - Работаем по этапам из `PROJECT.md`, не забегая вперёд.
