@@ -16,12 +16,16 @@ from app.db.session import make_engine  # noqa: E402
 
 
 @pytest.fixture
-async def session() -> AsyncIterator[AsyncSession]:
-    """Сессия на свежей in-memory SQLite со всеми таблицами."""
+async def session_factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
+    """Фабрика сессий поверх свежей in-memory SQLite со всеми таблицами."""
     engine = make_engine("sqlite+aiosqlite:///:memory:", poolclass=StaticPool)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-    factory = async_sessionmaker(engine, expire_on_commit=False)
-    async with factory() as s:
-        yield s
+    yield async_sessionmaker(engine, expire_on_commit=False)
     await engine.dispose()
+
+
+@pytest.fixture
+async def session(session_factory: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncSession]:
+    async with session_factory() as s:
+        yield s

@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     debug: bool = True
     # Запускать ли polling бота внутри процесса FastAPI (в dev — да).
     run_bot: bool = True
+    # Пауза между сообщениями рассылки (Telegram: не больше ~30 сообщений в секунду).
+    broadcast_delay: float = 0.05
 
 
 @lru_cache

@@ -6,14 +6,20 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from aiogram import Bot, Dispatcher
 from fastapi import FastAPI
 
 from app.api import api_router
-from app.bot import create_bot, create_dispatcher
+from app.bot.setup import COMMANDS, create_bot, create_dispatcher
 from app.config import get_settings
-from app.db.session import engine
+from app.db.session import SessionFactory, engine
 
 logger = logging.getLogger(__name__)
+
+
+async def _run_bot(bot: Bot, dp: Dispatcher) -> None:
+    await bot.set_my_commands(COMMANDS)
+    await dp.start_polling(bot, handle_signals=False)
 
 
 def _log_polling_result(task: asyncio.Task[None]) -> None:
@@ -25,14 +31,12 @@ def _log_polling_result(task: asyncio.Task[None]) -> None:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     polling_task: asyncio.Task[None] | None = None
-    bot = None
+    bot: Bot | None = None
 
     if settings.run_bot and settings.bot_token:
         bot = create_bot(settings.bot_token)
-        dp = create_dispatcher()
-        polling_task = asyncio.create_task(
-            dp.start_polling(bot, handle_signals=False), name="bot-polling"
-        )
+        dp = create_dispatcher(SessionFactory, settings)
+        polling_task = asyncio.create_task(_run_bot(bot, dp), name="bot-polling")
         polling_task.add_done_callback(_log_polling_result)
         logger.info("Бот запущен в режиме polling")
     else:

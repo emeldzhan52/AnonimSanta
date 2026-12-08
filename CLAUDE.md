@@ -10,9 +10,10 @@ backend/                 Python 3.12, uv, pyproject.toml
     config.py            настройки (pydantic-settings, читает ../.env)
     main.py              FastAPI + бот (polling в dev) в одном процессе через lifespan
     db/                  модели SQLAlchemy 2 (models.py) и движок/сессия (session.py)
-    bot/                 aiogram 3: роутеры (handlers.py), тексты (texts.py)
+    bot/                 aiogram 3: setup.py (диспетчер), handlers/ (роутеры), texts.py,
+                         keyboards.py, callbacks.py, middlewares.py (сессия БД), broadcast.py
     api/                 роутеры FastAPI, все под префиксом /api
-    services/            бизнес-логика; repo.py — доступ к данным
+    services/            бизнес-логика: repo.py (данные), draw.py (жеребьёвка), games.py (сценарии)
   alembic/               миграции (async env.py, render_as_batch для SQLite)
   tests/                 pytest + pytest-asyncio (asyncio_mode=auto), httpx
 webapp/                  React + Vite + TypeScript (Mini App), прокси /api → :8000
@@ -44,5 +45,8 @@ npm run build && npm run lint
 - Ленивые связи в моделях выключены (`lazy="raise"`): нужные связи грузить явно через `selectinload`.
 - Тексты бота на русском и лежат в `bot/texts.py`.
 - Никакие секреты не коммитить: токены только в `.env` (он в `.gitignore`), в репозитории только `.env.example`.
-- Тесты не ходят в Telegram: апдейты прогоняются через `Dispatcher.feed_update` с фейковой сессией (см. `tests/test_bot.py`).
+- Тесты не ходят в Telegram: апдейты прогоняются через `Dispatcher.feed_update`, запросы перехватывает `tests/fakes.py::FakeTelegram` (см. `tests/test_bot.py`).
+- Сессию БД и пользователя (`session`, `db_user`) хендлерам даёт `DbSessionMiddleware`; commit — после хендлера. Перед отправкой сообщений другим людям хендлер коммитит сам.
+- Роутеры создаются функциями `build_router()` — один роутер нельзя подключить к двум диспетчерам.
+- Пользовательский текст в сообщениях экранируется (`html.escape`), parse_mode — HTML.
 - Работаем по этапам из `PROJECT.md`, не забегая вперёд.
