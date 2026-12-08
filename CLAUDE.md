@@ -14,7 +14,8 @@ backend/                 Python 3.12, uv, pyproject.toml
                          keyboards.py, callbacks.py, middlewares.py (сессия БД), broadcast.py
     api/                 роутеры FastAPI под /api: auth.py (initData), games.py (Mini App), deps.py
     services/            бизнес-логика: repo.py (данные), draw.py (жеребьёвка), games.py (сценарии бота),
-                         miniapp.py (логика Mini App)
+                         miniapp.py (логика Mini App),
+                         chat.py (анонимная переписка: пары, лимиты, сохранение)
   alembic/               миграции (async env.py, render_as_batch для SQLite)
   tests/                 pytest + pytest-asyncio (asyncio_mode=auto), httpx
 webapp/                  React + Vite + TypeScript (Mini App), прокси /api → :8000
@@ -59,6 +60,8 @@ npm run build && npm run lint && npm test
 - Роутеры создаются функциями `build_router()` — один роутер нельзя подключить к двум диспетчерам.
 - Пользовательский текст в сообщениях экранируется (`html.escape`), parse_mode — HTML.
 - API Mini App авторизуется только через `Authorization: tma <initData>` (подпись HMAC, срок 24 ч). `debug <user_id>` работает лишь при `DEBUG=true` — в проде false.
+- Анонимный чат: адресату — только `send_message` от бота или `copy_message`, никогда `forward_message`; данные отправителя в текст/кнопки не попадают (`tests/test_chat.py::test_recipient_never_sees_santa_identity`).
+- Порядок роутеров важен: команды → `/cancel` (new_game) → FSM-ввод сообщений (`chat.build_input_router`) последним.
 - API и бот никогда не отдают, кто чей Санта: пользователь видит только своего подопечного и имена участников, без ID.
 - Тесты API: `create_app(settings)` + `dependency_overrides[get_session]`, initData подписывается в тесте (`tests/test_api.py::sign`).
 - Любая анимация уважает `prefers-reduced-motion` (`useReducedMotion`): без снега и конфетти, колесо 2 с.

@@ -19,10 +19,13 @@ async def cmd_my(message: Message, session: AsyncSession, db_user: User) -> None
         for g in games
     ]
     manageable = [g.game for g in games if g.is_owner and g.game.status is GameStatus.REGISTRATION]
+    chat_games = [g.game for g in games if g.game.status is not GameStatus.REGISTRATION]
     text = texts.MY_GAMES_HEADER + "\n".join(lines)
     if manageable:
         text += "\n" + texts.MY_GAMES_MANAGE_HINT
-    await message.answer(text, reply_markup=keyboards.my_games(manageable))
+    if chat_games:
+        text += "\n" + texts.MY_GAMES_CHAT_HINT
+    await message.answer(text, reply_markup=keyboards.my_games(manageable, chat_games))
 
 
 def build_router() -> Router:

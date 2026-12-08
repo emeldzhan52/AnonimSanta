@@ -201,8 +201,16 @@ async def test_get_game(client: AsyncClient, session_factory) -> None:  # noqa: 
         "is_owner": False,
         "participants_count": 4,
         "spun": False,
+        "bot_username": None,
     }
     assert (await client.get(f"/api/games/{game_id}", headers=tma(OWNER))).json()["is_owner"] is True
+
+
+async def test_game_exposes_bot_username(session_factory) -> None:  # noqa: ANN001
+    game_id = await setup_game(session_factory, drawn=False)
+    async with await make_client(session_factory, make_settings(bot_username="@SantaBot")) as c:
+        body = (await c.get(f"/api/games/{game_id}", headers=tma(BOB))).json()
+    assert body["bot_username"] == "SantaBot"
 
 
 async def test_foreign_game_forbidden(client: AsyncClient, session_factory) -> None:  # noqa: ANN001

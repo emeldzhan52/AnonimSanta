@@ -21,6 +21,7 @@ export interface TelegramWebApp {
   ready(): void
   expand(): void
   close(): void
+  openTelegramLink(url: string): void
   setHeaderColor(color: HexColor | 'bg_color' | 'secondary_bg_color'): void
   setBackgroundColor(color: HexColor | 'bg_color' | 'secondary_bg_color'): void
   setBottomBarColor?(color: HexColor | 'bg_color' | 'secondary_bg_color' | 'bottom_bar_bg_color'): void
@@ -93,4 +94,19 @@ export function readGameId(search: string = window.location.search): number | nu
   if (!raw || !/^\d+$/.test(raw)) return null
   const id = Number(raw)
   return Number.isSafeInteger(id) && id > 0 ? id : null
+}
+
+/**
+ * Открывает чат с ботом и стартует переписку с подопечным (/start write_<id>),
+ * затем закрывает Mini App. Вне Telegram — просто ссылка в новой вкладке.
+ */
+export function openWriteToRecipient(botUsername: string, gameId: number): void {
+  const url = `https://t.me/${botUsername}?start=write_${gameId}`
+  const tg = getWebApp()
+  if (tg?.initData) {
+    tg.openTelegramLink(url)
+    tg.close()
+  } else {
+    window.open(url, '_blank', 'noopener')
+  }
 }

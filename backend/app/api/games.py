@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 
 from app.api.auth import CurrentUser
-from app.api.deps import SessionDep
+from app.api.deps import SessionDep, SettingsDep
 from app.db.models import GameStatus
 from app.services import miniapp
 from app.services.draw import GameNotFound
@@ -21,6 +21,8 @@ class GameOut(BaseModel):
     is_owner: bool
     participants_count: int
     spun: bool
+    # Username бота — для кнопки «Написать подопечному» (ссылка t.me/<бот>?start=write_<id>).
+    bot_username: str | None = None
 
 
 class WheelOut(BaseModel):
@@ -50,12 +52,14 @@ _handled = tuple(ERRORS)
 
 
 @router.get("/{game_id}")
-async def get_game(game_id: int, session: SessionDep, user: CurrentUser) -> GameOut:
+async def get_game(
+    game_id: int, session: SessionDep, settings: SettingsDep, user: CurrentUser
+) -> GameOut:
     try:
         view = await miniapp.get_game_view(session, game_id, user.id)
     except _handled as e:
         raise _http_error(e) from e
-    return GameOut(**view.__dict__)
+    return GameOut(**view.__dict__, bot_username=settings.bot_username.lstrip("@") or None)
 
 
 @router.get("/{game_id}/wheel")

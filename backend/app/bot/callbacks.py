@@ -13,3 +13,14 @@ class GameAction(StrEnum):
 class GameCallback(CallbackData, prefix="g"):
     action: GameAction
     game_id: int
+
+
+class ChatTarget(StrEnum):
+    RECIPIENT = "r"  # написать подопечному (я — Санта)
+    SANTA = "s"  # написать Санте (я — подопечный)
+
+
+class ChatCallback(CallbackData, prefix="m"):
+    target: ChatTarget
+    # 0 — игра не выбрана: спросить, в какой.
+    game_id: int = 0

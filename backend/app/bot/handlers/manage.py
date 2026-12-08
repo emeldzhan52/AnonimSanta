@@ -89,9 +89,9 @@ async def confirm_close(
     if isinstance(callback.message, Message):
         await callback.message.edit_text(texts.drawn_broadcasting(game.title, len(participants)))
 
-    markup = keyboards.spin_wheel(settings.webapp_url, game.id)
+    markup = keyboards.draw_ready(settings.webapp_url, game.id)
     text = texts.draw_ready(game.title)
-    if markup is None:
+    if not keyboards.has_webapp(settings.webapp_url):
         text += texts.DRAW_READY_NO_WEBAPP
     result = await broadcast(
         bot,

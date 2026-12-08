@@ -6,7 +6,7 @@ import { Snow } from './decor/Snow'
 import { Tree } from './decor/Tree'
 import { useReducedMotion } from './decor/useReducedMotion'
 import { RecipientCard } from './RecipientCard'
-import { readGameId } from './telegram'
+import { openWriteToRecipient, readGameId } from './telegram'
 import { useGame } from './useGame'
 import { SPIN_DURATION_MS, Wheel } from './wheel/Wheel'
 
@@ -90,7 +90,15 @@ function GameApp() {
         <section className="screen">
           <h1>{screen.game.title}</h1>
           <RecipientCard name={screen.recipient.recipient_name} reveal={screen.justSpun && !reduced} />
-          <p className="hint">Никому не говори! Писать подопечному можно будет через бота.</p>
+          {screen.game.bot_username ? (
+            <button
+              className="button"
+              onClick={() => openWriteToRecipient(screen.game.bot_username!, screen.game.id)}
+            >
+              ✉️ Написать подопечному
+            </button>
+          ) : null}
+          <p className="hint">Никому не говори! Переписка через бота анонимная 🤫</p>
         </section>
       )}
 

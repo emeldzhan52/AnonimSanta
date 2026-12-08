@@ -10,7 +10,8 @@ START = (
     "Привет! 🎅\n\n"
     "Я помогу провести «Тайного Санту» 🎁\n"
     "🎄 /new — создать игру и пригласить друзей\n"
-    "📋 /my — мои игры"
+    "📋 /my — мои игры\n"
+    "✉️ /write — написать подопечному, /reply — ответить Санте"
 )
 
 # --- /new ---
@@ -71,7 +72,8 @@ def my_game_line(title: str, status: GameStatus, count: int, is_owner: bool) -> 
     return f"• „{escape(title)}“ — {STATUS_LABELS[status]}, участников: {count}{owner}"
 
 
-MY_GAMES_MANAGE_HINT = "\nКнопки ниже — для игр, где ты организатор 👇"
+MY_GAMES_MANAGE_HINT = "\nКнопки «👥» и «🔒» — для игр, где ты организатор 👇"
+MY_GAMES_CHAT_HINT = "✉️ Анонимно написать подопечному или Санте — кнопками ниже."
 
 # --- участники ---
 
@@ -111,7 +113,7 @@ def draw_ready(title: str) -> str:
     return f"🎄 Игра „{escape(title)}“: жеребьёвка готова! Крути колесо 🎡"
 
 
-DRAW_READY_NO_WEBAPP = "\n\n<i>Колесо скоро появится здесь — кнопка придёт отдельно.</i>"
+DRAW_READY_NO_WEBAPP = "\n\n<i>Кнопка колеса появится, когда у Mini App будет HTTPS-адрес.</i>"
 
 
 def broadcast_report(sent: int, total: int, failed_names: list[str]) -> str:
@@ -132,3 +134,54 @@ BTN_CLOSE = "🔒 Закрыть регистрацию"
 BTN_CONFIRM_CLOSE = "✅ Да, распределить"
 BTN_CANCEL_CLOSE = "↩️ Отмена"
 BTN_SPIN = "🎡 Крутить колесо"
+
+
+# --- анонимный чат ---
+
+BTN_WRITE_RECIPIENT = "✉️ Написать подопечному"
+BTN_WRITE_SANTA = "✉️ Ответить Санте"
+BTN_REPLY = "↩️ Ответить"
+
+FROM_SANTA = "🎅 Твой Тайный Санта пишет:"
+FROM_RECIPIENT = "🎁 Ответ от подопечного:"
+
+
+def ask_message_to_recipient(title: str) -> str:
+    return (
+        f"✍️ Напиши сообщение подопечному из игры „{escape(title)}“.\n"
+        "Можно текст, фото или стикер. Я передам его анонимно 🤫\n\nПередумал — /cancel"
+    )
+
+
+def ask_message_to_santa(title: str) -> str:
+    return (
+        f"✍️ Напиши сообщение своему Тайному Санте из игры „{escape(title)}“.\n"
+        "Можно текст, фото или стикер. Санта не узнает ничего, кроме самого сообщения 🎁\n\nПередумал — /cancel"
+    )
+
+
+CHOOSE_GAME = "В какой игре? 🎄"
+NO_CHAT_GAMES = "Переписка откроется после жеребьёвки 🎡 Загляни в /my."
+CHAT_GAME_UNAVAILABLE = "Эта игра недоступна для переписки 🤔"
+MESSAGE_SENT = "✅ Отправлено! Если придёт ответ, я сразу перешлю."
+MESSAGE_NOT_DELIVERED = "😔 Не получилось доставить: похоже, адресат заблокировал бота. Попробуй позже."
+UNSUPPORTED_CONTENT = "Пока можно отправить только текст, фото или стикер 🙂"
+CHAT_COMMAND_HINT = "Это похоже на команду 🙂 Напиши сообщение или /cancel"
+PHOTO_FALLBACK = "[фото]"
+STICKER_FALLBACK = "[стикер]"
+
+
+def message_too_long(limit: int) -> str:
+    return f"Слишком длинно 🙈 Уложись в {limit} символов."
+
+
+def rate_limited(seconds: float) -> str:
+    return f"Не так быстро ❄️ Следующее сообщение можно через {max(1, round(seconds))} с."
+
+
+def incoming(header: str, body: str) -> str:
+    return f"{header}\n\n{escape(body)}" if body else header
+
+
+def chat_short_title(title: str) -> str:
+    return title if len(title) <= 14 else title[:13] + "…"

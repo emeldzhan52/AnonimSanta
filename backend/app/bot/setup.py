@@ -15,6 +15,8 @@ from app.config import Settings
 COMMANDS = [
     BotCommand(command="new", description="🎄 Создать игру"),
     BotCommand(command="my", description="📋 Мои игры"),
+    BotCommand(command="write", description="✉️ Написать подопечному"),
+    BotCommand(command="reply", description="✉️ Ответить Санте"),
     BotCommand(command="start", description="🎅 Начать"),
 ]
 

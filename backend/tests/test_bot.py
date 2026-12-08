@@ -282,6 +282,7 @@ async def test_close_confirm_and_broadcast(env: Env) -> None:
         msg = next(m for m in env.tg.sent(user.id) if m.text == texts.draw_ready("Новый год 🎄"))
         button = msg.reply_markup.inline_keyboard[0][0]
         assert button.text == texts.BTN_SPIN
+        assert buttons(msg.reply_markup)[1:] == [texts.BTN_WRITE_RECIPIENT, texts.BTN_WRITE_SANTA]
         assert button.web_app.url == f"https://santa.example?game={game_id}"
     assert env.tg.sent(DIMA.id) == []  # заблокировал бота — рассылка не падает
 
@@ -342,7 +343,8 @@ async def test_broadcast_without_https_webapp(session_factory) -> None:  # noqa:
     await env.press(OWNER, GameAction.CLOSE_CONFIRM, game_id)
     msg = env.tg.sent(BOB.id)[0]
     assert msg.text == texts.draw_ready("Новый год 🎄") + texts.DRAW_READY_NO_WEBAPP
-    assert msg.reply_markup is None
+    # Без HTTPS кнопки колеса нет, но кнопки переписки остаются.
+    assert buttons(msg.reply_markup) == [texts.BTN_WRITE_RECIPIENT, texts.BTN_WRITE_SANTA]
 
 
 async def test_group_chats_ignored(env: Env) -> None:

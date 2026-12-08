@@ -3,22 +3,35 @@ import re
 
 from aiogram import Bot, Router
 from aiogram.filters import CommandObject, CommandStart
+from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot import texts
 from app.bot.broadcast import send_safe
+from app.bot.callbacks import ChatTarget
+from app.bot.handlers.chat import begin_chat
 from app.db.models import User
 from app.services.games import JoinStatus, join_game
 
 logger = logging.getLogger(__name__)
 
 JOIN_RE = re.compile(r"^join_([A-Za-z0-9_-]+)$")
+WRITE_RE = re.compile(r"^write_(\d+)$")  # из Mini App: «Написать подопечному»
 
 
 async def start_deep_link(
-    message: Message, command: CommandObject, session: AsyncSession, db_user: User, bot: Bot
+    message: Message,
+    command: CommandObject,
+    session: AsyncSession,
+    db_user: User,
+    bot: Bot,
+    state: FSMContext,
 ) -> None:
+    write = WRITE_RE.match(command.args or "")
+    if write is not None:
+        await begin_chat(message, state, session, db_user.id, ChatTarget.RECIPIENT, int(write.group(1)))
+        return
     match = JOIN_RE.match(command.args or "")
     if match is None:
         await message.answer(texts.START)

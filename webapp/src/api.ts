@@ -10,6 +10,7 @@ export interface Game {
   is_owner: boolean
   participants_count: number
   spun: boolean
+  bot_username: string | null
 }
 
 export interface Wheel {
