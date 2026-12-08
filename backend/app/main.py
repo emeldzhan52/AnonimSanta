@@ -5,13 +5,15 @@ import contextlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
 
 from aiogram import Bot, Dispatcher
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import api_router
 from app.bot.setup import COMMANDS, create_bot, create_dispatcher
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.db.session import SessionFactory, engine
 
 logger = logging.getLogger(__name__)
@@ -54,8 +56,24 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await engine.dispose()
 
 
-def create_app() -> FastAPI:
+def cors_origins(settings: Settings) -> list[str]:
+    origins = {"http://localhost:5173"}
+    parts = urlsplit(settings.webapp_url)
+    if parts.scheme and parts.netloc:
+        origins.add(f"{parts.scheme}://{parts.netloc}")
+    return sorted(origins)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """settings передают тесты; по умолчанию — из окружения."""
+    settings = settings or get_settings()
     app = FastAPI(title="Тайный Санта", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins(settings),
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
     app.include_router(api_router)
     return app
 

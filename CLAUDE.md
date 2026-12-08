@@ -12,8 +12,9 @@ backend/                 Python 3.12, uv, pyproject.toml
     db/                  модели SQLAlchemy 2 (models.py) и движок/сессия (session.py)
     bot/                 aiogram 3: setup.py (диспетчер), handlers/ (роутеры), texts.py,
                          keyboards.py, callbacks.py, middlewares.py (сессия БД), broadcast.py
-    api/                 роутеры FastAPI, все под префиксом /api
-    services/            бизнес-логика: repo.py (данные), draw.py (жеребьёвка), games.py (сценарии)
+    api/                 роутеры FastAPI под /api: auth.py (initData), games.py (Mini App), deps.py
+    services/            бизнес-логика: repo.py (данные), draw.py (жеребьёвка), games.py (сценарии бота),
+                         miniapp.py (логика Mini App)
   alembic/               миграции (async env.py, render_as_batch для SQLite)
   tests/                 pytest + pytest-asyncio (asyncio_mode=auto), httpx
 webapp/                  React + Vite + TypeScript (Mini App), прокси /api → :8000
@@ -49,4 +50,7 @@ npm run build && npm run lint
 - Сессию БД и пользователя (`session`, `db_user`) хендлерам даёт `DbSessionMiddleware`; commit — после хендлера. Перед отправкой сообщений другим людям хендлер коммитит сам.
 - Роутеры создаются функциями `build_router()` — один роутер нельзя подключить к двум диспетчерам.
 - Пользовательский текст в сообщениях экранируется (`html.escape`), parse_mode — HTML.
+- API Mini App авторизуется только через `Authorization: tma <initData>` (подпись HMAC, срок 24 ч). `debug <user_id>` работает лишь при `DEBUG=true` — в проде false.
+- API и бот никогда не отдают, кто чей Санта: пользователь видит только своего подопечного и имена участников, без ID.
+- Тесты API: `create_app(settings)` + `dependency_overrides[get_session]`, initData подписывается в тесте (`tests/test_api.py::sign`).
 - Работаем по этапам из `PROJECT.md`, не забегая вперёд.

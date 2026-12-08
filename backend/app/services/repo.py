@@ -21,6 +21,10 @@ class InviteCodeGenerationError(RuntimeError):
     """Не удалось подобрать уникальный invite_code."""
 
 
+async def get_user(session: AsyncSession, user_id: int) -> User | None:
+    return await session.get(User, user_id)
+
+
 async def get_or_create_user(
     session: AsyncSession, user_id: int, first_name: str, username: str | None = None
 ) -> User:

@@ -20,7 +20,11 @@ class Settings(BaseSettings):
     bot_username: str = ""
     webapp_url: str = "http://localhost:5173"
     database_url: str = "sqlite+aiosqlite:///./santa.db"
-    debug: bool = True
+    # Режим разработки: разрешает заголовок «Authorization: debug <user_id>» без Telegram.
+    # В проде обязательно false — иначе любой может представиться кем угодно.
+    debug: bool = False
+    # Сколько живёт initData от Telegram.
+    init_data_max_age_seconds: int = 24 * 60 * 60
     # Запускать ли polling бота внутри процесса FastAPI (в dev — да).
     run_bot: bool = True
     # Пауза между сообщениями рассылки (Telegram: не больше ~30 сообщений в секунду).

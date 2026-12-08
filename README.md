@@ -27,6 +27,8 @@ uv run uvicorn app.main:app --reload --port 8000
 - Бот работает через polling, если в `.env` задан `BOT_TOKEN`. Напиши ему `/start`, он ответит «Привет! 🎅».
 - Без токена (или с `RUN_BOT=false`) запускается только API.
 - Перед первым запуском и после новых миграций: `uv run alembic upgrade head`.
+- API для Mini App: `GET /api/games/{id}`, `GET /api/games/{id}/wheel`, `POST /api/games/{id}/spin`, `GET /api/games/{id}/recipient`. Авторизация — заголовок `Authorization: tma <initData>`. Для проверки без Telegram поставь в `.env` `DEBUG=true` и шли `Authorization: debug <telegram_id>`, например:
+  `curl -X POST -H "Authorization: debug 123" localhost:8000/api/games/1/spin`
 
 Без uv: `python3.12 -m venv .venv && source .venv/bin/activate && pip install -e . pytest pytest-asyncio httpx`, затем `uvicorn app.main:app --reload`.
 
