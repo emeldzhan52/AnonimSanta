@@ -112,7 +112,7 @@ async def test_write_command_asks_which_game(env: Env) -> None:
     async with env.factory() as s:
         g2 = await repo.create_game(s, santa.id, "Семья")
         await repo.add_participant(s, g2.id, santa.id)
-        for uid in (901, 902):
+        for uid in (901, 902, 903):
             await repo.get_or_create_user(s, uid, f"U{uid}")
             await repo.add_participant(s, g2.id, uid)
         await draw_game(s, g2.id, santa.id)

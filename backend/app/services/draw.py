@@ -15,7 +15,8 @@ from sqlalchemy.orm.attributes import set_committed_value
 
 from app.db.models import Assignment, Game, GameStatus, Participant
 
-MIN_PARTICIPANTS = 3
+# При 3 участниках каждый вычисляет своего Санту: это единственный, кто не он и не его подопечный.
+MIN_PARTICIPANTS = 4
 
 _rng = secrets.SystemRandom()
 

@@ -20,7 +20,7 @@ from app.db.models import Assignment, Base, Game, GameStatus
 from app.db.session import get_session, make_engine
 from app.main import create_app
 from app.services import miniapp, repo
-from app.services.draw import AlreadyDrawn, draw_game
+from app.services.draw import MIN_PARTICIPANTS, AlreadyDrawn, draw_game
 from tests.fakes import alerts, callback_update
 from tests.test_api import make_client, make_settings, sign, tma
 from tests.test_bot import BOB, DIMA, OWNER, VIKA, Env, make_env
@@ -98,14 +98,14 @@ async def test_double_confirm_in_bot_broadcasts_once(file_db: str) -> None:
     factory = async_sessionmaker(engine, expire_on_commit=False)
     env = make_env(factory)
     game_id, code = await env.create_game()
-    for user in (BOB, VIKA):
+    for user in (BOB, VIKA, DIMA):
         await env.send(user, f"/start join_{code}")
     env.tg.clear()
 
     data = f"g:cy:{game_id}"
     await asyncio.gather(*(env.dp.feed_update(env.bot, callback_update(OWNER, data)) for _ in range(3)))
 
-    for user in (OWNER, BOB, VIKA):
+    for user in (OWNER, BOB, VIKA, DIMA):
         ready = [m for m in env.tg.sent(user.id) if m.text == texts.draw_ready("Новый год 🎄")]
         assert len(ready) == 1, user.first_name
     await engine.dispose()
@@ -183,15 +183,16 @@ async def test_long_and_emoji_names_survive(session_factory) -> None:
         await repo.get_or_create_user(s, 1, "Оля")
         await repo.get_or_create_user(s, 2, long_name[:256])
         await repo.get_or_create_user(s, 3, "🎅")
+        await repo.get_or_create_user(s, 4, "Дима")
         game = await repo.create_game(s, 1, "Игра")
-        for uid in (1, 2, 3):
+        for uid in (1, 2, 3, 4):
             await repo.add_participant(s, game.id, uid)
         await draw_game(s, game.id, 1)
         await s.commit()
         game_id = game.id
     async with await make_client(session_factory, make_settings()) as client:
         names = (await client.get(f"/api/games/{game_id}/wheel", headers=tma(1))).json()["names"]
-    assert names == [long_name[:256], "🎅"]  # обрезка — дело колеса на клиенте
+    assert names == [long_name[:256], "🎅", "Дима"]  # обрезка — дело колеса на клиенте
 
 
 async def test_participants_list_without_username(env_mem: Env) -> None:
@@ -209,7 +210,7 @@ async def test_close_with_one_or_two(env_mem: Env, extra: int) -> None:
     env_mem.tg.clear()
     await env_mem.press(OWNER, GameAction.CLOSE, game_id)
     await env_mem.press(OWNER, GameAction.CLOSE_CONFIRM, game_id)  # и в обход «Точно?»
-    assert alerts(env_mem.tg) == [texts.not_enough_participants(1 + extra, 3)] * 2
+    assert alerts(env_mem.tg) == [texts.not_enough_participants(1 + extra, MIN_PARTICIPANTS)] * 2
     async with env_mem.factory() as s:
         assert (await s.get(Game, game_id)).status is GameStatus.REGISTRATION
 

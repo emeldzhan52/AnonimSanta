@@ -18,12 +18,14 @@ from app.bot.callbacks import GameAction, GameCallback
 from app.bot.setup import create_dispatcher
 from app.config import Settings
 from app.db.models import Assignment, Game, GameStatus, Participant
+from app.services.draw import MIN_PARTICIPANTS
 from tests.fakes import FakeTelegram, alerts, callback_update, message_update, tg_user
 
 OWNER = tg_user(1, "Оля", "olya")
 BOB = tg_user(2, "Боря")
 VIKA = tg_user(3, "Вика", "vika")
 DIMA = tg_user(4, "Дима")
+EVA = tg_user(5, "Ева")
 
 
 @dataclass
@@ -250,13 +252,14 @@ async def join_all(env: Env, code: str, *users: User) -> None:
         await env.send(user, f"/start join_{code}")
 
 
-async def test_close_needs_three_participants(env: Env) -> None:
+async def test_close_needs_four_participants(env: Env) -> None:
+    """При трёх участниках каждый вычислил бы своего Санту, поэтому нужно минимум 4."""
     game_id, code = await env.create_game()
-    await join_all(env, code, BOB)
+    await join_all(env, code, BOB, VIKA)
     env.tg.clear()
 
     await env.press(OWNER, GameAction.CLOSE, game_id)
-    assert alerts(env.tg) == [texts.not_enough_participants(2, 3)]
+    assert alerts(env.tg) == [texts.not_enough_participants(3, MIN_PARTICIPANTS)]
     assert env.tg.sent() == []
 
 
@@ -295,14 +298,14 @@ async def test_close_confirm_and_broadcast(env: Env) -> None:
 
 async def test_double_confirm_does_not_redraw(env: Env) -> None:
     game_id, code = await env.create_game()
-    await join_all(env, code, BOB, VIKA)
+    await join_all(env, code, BOB, VIKA, DIMA)
     await env.press(OWNER, GameAction.CLOSE_CONFIRM, game_id)
     env.tg.clear()
 
     await env.press(OWNER, GameAction.CLOSE_CONFIRM, game_id)
     assert alerts(env.tg) == [texts.ALREADY_DRAWN]
     assert env.tg.sent() == []
-    assert await env.scalar(select(func.count()).select_from(Assignment)) == 3
+    assert await env.scalar(select(func.count()).select_from(Assignment)) == 4
 
 
 async def test_close_by_not_owner(env: Env) -> None:
@@ -329,17 +332,17 @@ async def test_close_cancel(env: Env) -> None:
 
 async def test_join_after_close(env: Env) -> None:
     game_id, code = await env.create_game()
-    await join_all(env, code, BOB, VIKA)
+    await join_all(env, code, BOB, VIKA, DIMA)
     await env.press(OWNER, GameAction.CLOSE_CONFIRM, game_id)
 
-    await env.send(DIMA, f"/start join_{code}")
-    assert env.tg.last_text(DIMA.id) == texts.registration_closed("Новый год 🎄")
+    await env.send(EVA, f"/start join_{code}")
+    assert env.tg.last_text(EVA.id) == texts.registration_closed("Новый год 🎄")
 
 
 async def test_broadcast_without_https_webapp(session_factory) -> None:
     env = make_env(session_factory, webapp_url="http://localhost:5173")
     game_id, code = await env.create_game()
-    await join_all(env, code, BOB, VIKA)
+    await join_all(env, code, BOB, VIKA, DIMA)
     env.tg.clear()
 
     await env.press(OWNER, GameAction.CLOSE_CONFIRM, game_id)

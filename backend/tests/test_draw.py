@@ -84,7 +84,7 @@ async def count_assignments(session: AsyncSession, game_id: int) -> int:
     )
 
 
-@pytest.mark.parametrize("n", [3, 4, 10, 100])
+@pytest.mark.parametrize("n", [4, 10, 100])
 async def test_draw_game(session: AsyncSession, n: int) -> None:
     game_id, ids = await make_game(session, n)
 
@@ -120,7 +120,7 @@ async def test_draw_game_not_owner(session: AsyncSession) -> None:
     assert await count_assignments(session, game_id) == 0
 
 
-@pytest.mark.parametrize("n", [0, 1, 2])
+@pytest.mark.parametrize("n", [0, 1, 2, 3])
 async def test_draw_game_not_enough_participants(session: AsyncSession, n: int) -> None:
     game_id, _ = await make_game(session, n)
     with pytest.raises(NotEnoughParticipants) as exc:
@@ -148,7 +148,7 @@ async def test_draw_game_unknown_game(session: AsyncSession) -> None:
 
 async def test_draw_game_lost_race(session: AsyncSession) -> None:
     """Параллельный вызов успел закрыть регистрацию между проверкой и записью."""
-    game_id, _ = await make_game(session, 3)
+    game_id, _ = await make_game(session, 4)
     engine = session.bind.sync_engine
     fired: list[bool] = []
 
