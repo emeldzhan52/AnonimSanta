@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Telegram-бот «Тайный Санта» с Mini App: организатор создаёт игру, участники вступают по ссылке, после закрытия регистрации каждый крутит колесо в Mini App и узнаёт подопечного; Санта и подопечный переписываются анонимно через бота. Подробности, модель данных, API и план по этапам: `PROJECT.md`.
+Telegram-бот «Тайный Санта» с Mini App: организатор создаёт игру, участники вступают по ссылке, после закрытия регистрации каждый крутит колесо в Mini App и узнаёт подопечного; Санта и подопечный переписываются анонимно через бота. Подробности, модель данных, API и исходный план: `PROJECT.md`. Все 12 этапов плана выполнены; дальнейшие идеи с оценкой сложности — `ROADMAP.md`.
 
 ## Структура
 
@@ -8,7 +8,7 @@ Telegram-бот «Тайный Санта» с Mini App: организатор 
 backend/                 Python 3.12, uv, pyproject.toml
   app/
     config.py            настройки (pydantic-settings, читает ../.env)
-    main.py              FastAPI + бот (polling в dev) в одном процессе через lifespan
+    main.py              FastAPI + бот в одном процессе через lifespan (polling в dev, webhook в проде)
     db/                  модели SQLAlchemy 2 (models.py) и движок/сессия (session.py)
     bot/                 aiogram 3: setup.py (диспетчер), handlers/ (роутеры), texts.py,
                          keyboards.py, callbacks.py, middlewares.py (сессия БД), broadcast.py,
@@ -18,7 +18,8 @@ backend/                 Python 3.12, uv, pyproject.toml
                          miniapp.py (логика Mini App),
                          chat.py (анонимная переписка: пары, лимиты, сохранение)
   alembic/               миграции (async env.py, render_as_batch для SQLite)
-  tests/                 pytest + pytest-asyncio (asyncio_mode=auto), httpx
+  tests/                 pytest + pytest-asyncio (asyncio_mode=auto), httpx;
+                         test_e2e.py — сквозная игра на 5 человек (бот + API debug) и проверка утечек пар
   Dockerfile             multi-stage (uv → slim), пользователь santa; docker-entrypoint.sh: alembic upgrade head + uvicorn
 webapp/                  React + Vite + TypeScript (Mini App), прокси /api → :8000
   src/telegram.ts        обёртка над window.Telegram.WebApp (telegram-web-app.js в index.html)
@@ -83,4 +84,5 @@ docker compose exec -T db pg_dump -U santa -Fc santa > backup.dump
 - Бот: `BOT_MODE=polling` в dev, `webhook` в проде. Webhook принимает апдейт только с верным `X-Telegram-Bot-Api-Secret-Token` (`hmac.compare_digest`), отвечает 200 сразу, обработка — в фоне (`BotRuntime`). При остановке webhook не удаляется.
 - Uvicorn в контейнере — один воркер: бот и фоновые задачи живут в процессе. Не масштабировать backend репликами.
 - Миграции применяет entrypoint контейнера при каждом старте; новые миграции должны работать и на SQLite, и на PostgreSQL.
-- Работаем по этапам из `PROJECT.md`, не забегая вперёд.
+- Новая функция, которая показывает пользователю что-то о других участниках, обязана пройти `tests/test_e2e.py` и дополнить его проверки утечек.
+- Новые функции берём из `ROADMAP.md` по одной: модель + миграция → сервис + тесты → бот/API → Mini App.
