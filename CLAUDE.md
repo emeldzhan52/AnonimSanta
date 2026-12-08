@@ -18,6 +18,9 @@ backend/                 Python 3.12, uv, pyproject.toml
   alembic/               миграции (async env.py, render_as_batch для SQLite)
   tests/                 pytest + pytest-asyncio (asyncio_mode=auto), httpx
 webapp/                  React + Vite + TypeScript (Mini App), прокси /api → :8000
+  src/telegram.ts        обёртка над window.Telegram.WebApp (telegram-web-app.js в index.html)
+  src/api.ts             клиент API: «tma <initData>», в dev вне Telegram «debug <VITE_DEBUG_USER_ID>»
+  src/useGame.ts         загрузка игры и выбор экрана; App.tsx — экраны-состояния
 .env.example             BOT_TOKEN, BOT_USERNAME, WEBAPP_URL, DATABASE_URL
 ```
 

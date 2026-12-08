@@ -1,20 +1,179 @@
+/* Палитра из PROJECT.md, раздел «Дизайн» */
 :root {
+  --night-top: #0b1d3a;
+  --night-bottom: #1e3a6e;
+  --red: #d62839;
+  --green: #1f7a4c;
+  --gold: #f4c430;
+  --snow: #f8fafc;
+
+  /* Высота: стабильная высота вьюпорта Telegram, иначе — экран браузера. */
+  --app-height: var(--tg-viewport-stable-height, 100dvh);
+
+  /* Отступы: системная safe-area + область под шапкой Telegram (content safe area). */
+  --inset-top: calc(
+    max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) +
+      var(--tg-content-safe-area-inset-top, 0px)
+  );
+  --inset-bottom: calc(
+    max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)) +
+      var(--tg-content-safe-area-inset-bottom, 0px)
+  );
+  --inset-left: max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px));
+  --inset-right: max(env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px));
+
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color: #f8fafc;
-  background: linear-gradient(180deg, #0b1d3a 0%, #1e3a6e 100%);
-  min-height: 100vh;
+  color: var(--snow);
+  background: var(--night-top);
+  -webkit-tap-highlight-color: transparent;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: var(--app-height);
 }
 
 body {
-  margin: 0;
-  min-height: 100vh;
+  background: linear-gradient(180deg, var(--night-top) 0%, var(--night-bottom) 100%) fixed;
+  overscroll-behavior: none;
+}
+
+.app {
+  min-height: var(--app-height);
+  padding: calc(16px + var(--inset-top)) calc(16px + var(--inset-right)) calc(16px + var(--inset-bottom))
+    calc(16px + var(--inset-left));
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.screen {
+  width: 100%;
+  max-width: 430px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
   text-align: center;
 }
 
 h1 {
+  font-size: 1.6rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.lead {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.hint {
+  opacity: 0.7;
+  font-size: 0.9rem;
+}
+
+.emoji {
+  font-size: 4rem;
+  line-height: 1;
+}
+
+.button {
+  min-width: 200px;
+  padding: 14px 24px;
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+  background: var(--red);
+  color: var(--snow);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.button.secondary {
+  background: transparent;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.wheel-stub {
+  width: min(80vw, 320px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 6px solid var(--gold);
+  background: conic-gradient(var(--red) 0 33%, var(--green) 0 66%, var(--snow) 0);
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+}
+
+.wheel-stub span {
+  background: rgb(11 29 58 / 0.75);
+  border-radius: 8px;
+  padding: 2px 8px;
+  font-size: 0.85rem;
+}
+
+.card {
+  width: 100%;
+  padding: 28px 20px;
+  border-radius: 20px;
+  border: 2px solid var(--gold);
+  background: var(--snow);
+  color: var(--night-top);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recipient {
   font-size: 2rem;
-  margin: 0 0 0.5rem;
+  font-weight: 800;
+  color: var(--red);
+  overflow-wrap: anywhere;
+}
+
+.sway {
+  animation: sway 3s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.spin-slow {
+  animation: spin 3s linear infinite;
+}
+
+@keyframes sway {
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sway,
+  .spin-slow {
+    animation: none;
+  }
 }

@@ -58,6 +58,23 @@ npm run dev        # http://localhost:5173, запросы /api проксиру
 
 Сборка и линтер: `npm run build`, `npm run lint`.
 
+Открыть Mini App в обычном браузере без Telegram:
+1. В корневом `.env` поставь `DEBUG=true` и перезапусти backend.
+2. `cp webapp/.env.example webapp/.env.local` и впиши `VITE_DEBUG_USER_ID=<твой Telegram ID>` (ID участника игры; узнать свой можно у @userinfobot).
+3. Открой `http://localhost:5173/?game=<id игры>`.
+
+## Открыть Mini App прямо из Telegram (туннель)
+
+Telegram открывает Mini App только по HTTPS, поэтому локальный dev-сервер пробрасывается наружу туннелем.
+
+1. Поставь [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) (Windows: `winget install --id Cloudflare.cloudflared`, macOS: `brew install cloudflared`).
+2. Запусти webapp: `cd webapp && npm run dev`.
+3. В другом терминале: `cloudflared tunnel --url http://localhost:5173`. В выводе появится адрес вида `https://<слова>.trycloudflare.com` — открой его в браузере и проверь, что страница грузится.
+4. Впиши этот адрес в корневой `.env`: `WEBAPP_URL=https://<слова>.trycloudflare.com` и перезапусти backend. Запросы `/api` пойдут через тот же туннель: Vite проксирует их на backend.
+5. Проведи жеребьёвку в боте (`/new` → участники → «Закрыть регистрацию»). Кнопка «🎡 Крутить колесо» в сообщении бота откроет Mini App с нужной игрой.
+
+Про BotFather: для кнопок в сообщениях бота настраивать ничего не нужно — адрес берётся из `WEBAPP_URL`. По желанию можно зарегистрировать Mini App (`/newapp` → выбрать бота → указать тот же HTTPS-адрес), тогда приложение будет открываться и прямой ссылкой `https://t.me/<бот>/<имя_приложения>?startapp=game_<id>`. Быстрый туннель `trycloudflare.com` выдаёт новый адрес при каждом запуске — после перезапуска обнови `WEBAPP_URL` (и адрес в BotFather, если регистрировала приложение). Постоянный адрес дадут именованный туннель cloudflared или деплой (этап 11).
+
 ## Ручная проверка бота в Telegram
 
 Понадобятся токен бота и ещё два аккаунта Telegram (друзья или второй телефон): жеребьёвке нужно минимум 3 участника.
