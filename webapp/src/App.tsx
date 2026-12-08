@@ -1,8 +1,18 @@
 import { lazy, Suspense, useMemo } from 'react'
-import { api, ApiError } from './api'
+import { api, ApiError, type Recipient } from './api'
+import { celebrate } from './decor/celebrate'
+import { Garland } from './decor/Garland'
+import { Snow } from './decor/Snow'
+import { Tree } from './decor/Tree'
+import { useReducedMotion } from './decor/useReducedMotion'
+import { RecipientCard } from './RecipientCard'
 import { readGameId } from './telegram'
 import { useGame } from './useGame'
-import { Wheel } from './wheel/Wheel'
+import { SPIN_DURATION_MS, Wheel } from './wheel/Wheel'
+
+const REDUCED_SPIN_MS = 2000
+// Пауза между залпом конфетти и появлением открытки.
+const REVEAL_DELAY_MS = 700
 
 // Dev-страница проверки колеса: /?dev=wheel (в продакшен-сборку не попадает).
 const WheelPlayground = import.meta.env.DEV ? lazy(() => import('./wheel/WheelPlayground')) : null
@@ -29,9 +39,19 @@ export default function App() {
 function GameApp() {
   const gameId = useMemo(() => readGameId(), [])
   const { screen, showRecipient, reload } = useGame(gameId)
+  const reduced = useReducedMotion()
+
+  const onWheelFinish = (recipient: Recipient) => {
+    celebrate()
+    if (reduced) showRecipient(recipient)
+    else window.setTimeout(() => showRecipient(recipient), REVEAL_DELAY_MS)
+  }
 
   return (
-    <main className="app">
+    <>
+      <Snow />
+      <Garland />
+      <main className="app">
       {screen.kind === 'loading' && (
         <section className="screen" aria-busy="true">
           <div className="emoji spin-slow">❄️</div>
@@ -42,9 +62,9 @@ function GameApp() {
       {screen.kind === 'waiting' && (
         <section className="screen">
           <h1>{screen.game.title}</h1>
-          <div className="emoji sway">🎄</div>
-          <p className="lead">Жеребьёвка ещё не началась</p>
-          <p>Санта ещё собирает участников… Сейчас в игре: {screen.game.participants_count}.</p>
+          <Tree />
+          <p className="lead">Санта ещё собирает участников…</p>
+          <p>Жеребьёвка ещё не началась. Сейчас в игре: {screen.game.participants_count}.</p>
           <p className="hint">Когда организатор закроет регистрацию, бот пришлёт сообщение.</p>
           <button className="button secondary" onClick={() => void reload()}>
             Обновить
@@ -59,8 +79,9 @@ function GameApp() {
           <Wheel
             names={screen.names}
             onSpin={() => api.spin(screen.game.id)}
-            onFinish={(recipient) => showRecipient(recipient)}
+            onFinish={onWheelFinish}
             errorMessage={spinErrorMessage}
+            durationMs={reduced ? REDUCED_SPIN_MS : SPIN_DURATION_MS}
           />
         </section>
       )}
@@ -68,11 +89,7 @@ function GameApp() {
       {screen.kind === 'recipient' && (
         <section className="screen">
           <h1>{screen.game.title}</h1>
-          <div className="card">
-            <p>Ты — Тайный Санта для…</p>
-            <p className="recipient">{screen.recipient.recipient_name}</p>
-            <p className="emoji">🎁</p>
-          </div>
+          <RecipientCard name={screen.recipient.recipient_name} reveal={screen.justSpun && !reduced} />
           <p className="hint">Никому не говори! Писать подопечному можно будет через бота.</p>
         </section>
       )}
@@ -88,6 +105,7 @@ function GameApp() {
           )}
         </section>
       )}
-    </main>
+      </main>
+    </>
   )
 }

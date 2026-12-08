@@ -74,6 +74,7 @@
     33.5% 30.3%
   );
   color: var(--night-top, #0b1d3a);
+  font-family: inherit;
   font-weight: 800;
   font-size: clamp(10px, 3.1vw, 13px);
   letter-spacing: -0.02em;
