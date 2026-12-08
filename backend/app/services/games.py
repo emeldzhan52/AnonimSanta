@@ -56,9 +56,10 @@ class JoinResult:
 
 
 async def count_participants(session: AsyncSession, game_id: int) -> int:
-    return await session.scalar(
+    count = await session.scalar(
         select(func.count()).select_from(Participant).where(Participant.game_id == game_id)
     )
+    return count or 0
 
 
 async def join_game(session: AsyncSession, invite_code: str, user_id: int) -> JoinResult:
@@ -87,11 +88,7 @@ class UserGame:
 
 async def list_user_games(session: AsyncSession, user_id: int) -> list[UserGame]:
     """Игры, где пользователь участник, от новых к старым."""
-    counts = (
-        select(Participant.game_id, func.count().label("n"))
-        .group_by(Participant.game_id)
-        .subquery()
-    )
+    counts = select(Participant.game_id, func.count().label("n")).group_by(Participant.game_id).subquery()
     rows = await session.execute(
         select(Game, counts.c.n)
         .join(Participant, Participant.game_id == Game.id)
@@ -136,5 +133,6 @@ async def close_registration(
     """Проводит жеребьёвку и возвращает игру и участников для рассылки."""
     await draw_game(session, game_id, user_id)
     game = await session.get(Game, game_id)
-    assert game is not None
+    if game is None:  # pragma: no cover — draw_game уже проверил существование
+        raise GameNotFound(game_id)
     return game, await repo.list_participants(session, game_id)

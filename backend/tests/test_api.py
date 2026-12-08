@@ -145,24 +145,24 @@ def test_empty_bot_token_rejects_everything() -> None:
 # --- авторизация на эндпоинтах ---
 
 
-async def test_no_auth_header(client: AsyncClient, session_factory) -> None:  # noqa: ANN001
+async def test_no_auth_header(client: AsyncClient, session_factory) -> None:
     game_id = await setup_game(session_factory, drawn=False)
     assert (await client.get(f"/api/games/{game_id}")).status_code == 401
 
 
-async def test_forged_signature_rejected(client: AsyncClient, session_factory) -> None:  # noqa: ANN001
+async def test_forged_signature_rejected(client: AsyncClient, session_factory) -> None:
     game_id = await setup_game(session_factory, drawn=False)
     headers = {"Authorization": f"tma {init_data(BOB, token='999:OTHER')}"}
     assert (await client.get(f"/api/games/{game_id}", headers=headers)).status_code == 401
 
 
-async def test_expired_auth_date_rejected(client: AsyncClient, session_factory) -> None:  # noqa: ANN001
+async def test_expired_auth_date_rejected(client: AsyncClient, session_factory) -> None:
     game_id = await setup_game(session_factory, drawn=False)
     headers = tma(BOB, auth_date=int(time.time()) - 2 * 86400)
     assert (await client.get(f"/api/games/{game_id}", headers=headers)).status_code == 401
 
 
-async def test_valid_tma_creates_user(client: AsyncClient, session_factory) -> None:  # noqa: ANN001
+async def test_valid_tma_creates_user(client: AsyncClient, session_factory) -> None:
     response = await client.get("/api/games/1", headers=tma(777))
     assert response.status_code == 404  # игры нет, но пользователь авторизован
     async with session_factory() as s:
@@ -170,13 +170,13 @@ async def test_valid_tma_creates_user(client: AsyncClient, session_factory) -> N
     assert user is not None and user.username == "u777"
 
 
-async def test_debug_header_disabled_by_default(client: AsyncClient, session_factory) -> None:  # noqa: ANN001
+async def test_debug_header_disabled_by_default(client: AsyncClient, session_factory) -> None:
     game_id = await setup_game(session_factory, drawn=False)
     response = await client.get(f"/api/games/{game_id}", headers={"Authorization": f"debug {BOB}"})
     assert response.status_code == 401
 
 
-async def test_debug_header_in_debug_mode(session_factory) -> None:  # noqa: ANN001
+async def test_debug_header_in_debug_mode(session_factory) -> None:
     game_id = await setup_game(session_factory, drawn=False)
     async with await make_client(session_factory, make_settings(debug=True)) as c:
         ok = await c.get(f"/api/games/{game_id}", headers={"Authorization": f"debug {BOB}"})
@@ -190,7 +190,7 @@ async def test_debug_header_in_debug_mode(session_factory) -> None:  # noqa: ANN
 # --- /api/games/{id} ---
 
 
-async def test_get_game(client: AsyncClient, session_factory) -> None:  # noqa: ANN001
+async def test_get_game(client: AsyncClient, session_factory) -> None:
     game_id = await setup_game(session_factory, drawn=False)
     response = await client.get(f"/api/games/{game_id}", headers=tma(BOB))
     assert response.status_code == 200
@@ -206,14 +206,14 @@ async def test_get_game(client: AsyncClient, session_factory) -> None:  # noqa: 
     assert (await client.get(f"/api/games/{game_id}", headers=tma(OWNER))).json()["is_owner"] is True
 
 
-async def test_game_exposes_bot_username(session_factory) -> None:  # noqa: ANN001
+async def test_game_exposes_bot_username(session_factory) -> None:
     game_id = await setup_game(session_factory, drawn=False)
     async with await make_client(session_factory, make_settings(bot_username="@SantaBot")) as c:
         body = (await c.get(f"/api/games/{game_id}", headers=tma(BOB))).json()
     assert body["bot_username"] == "SantaBot"
 
 
-async def test_foreign_game_forbidden(client: AsyncClient, session_factory) -> None:  # noqa: ANN001
+async def test_foreign_game_forbidden(client: AsyncClient, session_factory) -> None:
     game_id = await setup_game(session_factory, drawn=True)
     for method, path in [
         ("GET", ""),
@@ -232,7 +232,7 @@ async def test_unknown_game(client: AsyncClient) -> None:
 # --- колесо и вращение ---
 
 
-async def test_before_draw_conflict(client: AsyncClient, session_factory) -> None:  # noqa: ANN001
+async def test_before_draw_conflict(client: AsyncClient, session_factory) -> None:
     game_id = await setup_game(session_factory, drawn=False)
     assert (await client.post(f"/api/games/{game_id}/spin", headers=tma(BOB))).status_code == 409
     assert (await client.get(f"/api/games/{game_id}/wheel", headers=tma(BOB))).status_code == 409
@@ -241,14 +241,14 @@ async def test_before_draw_conflict(client: AsyncClient, session_factory) -> Non
     assert spun is None
 
 
-async def test_wheel_excludes_self_and_is_stable(client: AsyncClient, session_factory) -> None:  # noqa: ANN001
+async def test_wheel_excludes_self_and_is_stable(client: AsyncClient, session_factory) -> None:
     game_id = await setup_game(session_factory, drawn=True)
     first = (await client.get(f"/api/games/{game_id}/wheel", headers=tma(BOB))).json()
     second = (await client.get(f"/api/games/{game_id}/wheel", headers=tma(BOB))).json()
     assert first == second == {"names": ["Оля", "Вика", "Дима"]}
 
 
-async def test_spin_after_draw(client: AsyncClient, session_factory) -> None:  # noqa: ANN001
+async def test_spin_after_draw(client: AsyncClient, session_factory) -> None:
     game_id = await setup_game(session_factory, drawn=True)
     expected = NAMES[await recipient_of(session_factory, game_id, BOB)]
 
@@ -264,7 +264,7 @@ async def test_spin_after_draw(client: AsyncClient, session_factory) -> None:  #
     assert game["spun"] is True
 
 
-async def test_spin_is_idempotent(client: AsyncClient, session_factory) -> None:  # noqa: ANN001
+async def test_spin_is_idempotent(client: AsyncClient, session_factory) -> None:
     game_id = await setup_game(session_factory, drawn=True)
     first = await client.post(f"/api/games/{game_id}/spin", headers=tma(VIKA))
     second = await client.post(f"/api/games/{game_id}/spin", headers=tma(VIKA))
@@ -272,7 +272,7 @@ async def test_spin_is_idempotent(client: AsyncClient, session_factory) -> None:
     assert first.json() == second.json()  # включая spun_at — он не перезаписывается
 
 
-async def test_recipient(client: AsyncClient, session_factory) -> None:  # noqa: ANN001
+async def test_recipient(client: AsyncClient, session_factory) -> None:
     game_id = await setup_game(session_factory, drawn=True)
     before = await client.get(f"/api/games/{game_id}/recipient", headers=tma(DIMA))
     assert before.status_code == 409
@@ -283,7 +283,7 @@ async def test_recipient(client: AsyncClient, session_factory) -> None:  # noqa:
     assert after.json() == spun
 
 
-async def test_everyone_gets_own_recipient(client: AsyncClient, session_factory) -> None:  # noqa: ANN001
+async def test_everyone_gets_own_recipient(client: AsyncClient, session_factory) -> None:
     game_id = await setup_game(session_factory, drawn=True)
     for uid in (OWNER, BOB, VIKA, DIMA):
         body = (await client.post(f"/api/games/{game_id}/spin", headers=tma(uid))).json()

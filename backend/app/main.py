@@ -8,13 +8,15 @@ from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
 from aiogram import Bot, Dispatcher
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api import api_router
 from app.bot.setup import COMMANDS, create_bot, create_dispatcher
 from app.config import Settings, get_settings
 from app.db.session import SessionFactory, engine
+from app.logging_config import setup_logging
 
 logger = logging.getLogger(__name__)
 
@@ -75,8 +77,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Authorization", "Content-Type"],
     )
     app.include_router(api_router)
+    app.add_exception_handler(Exception, _unhandled_error)
     return app
 
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+async def _unhandled_error(request: Request, exc: Exception) -> JSONResponse:
+    """Любая непойманная ошибка: подробности — в лог, клиенту — общий ответ без деталей."""
+    logger.exception("Необработанная ошибка: %s %s", request.method, request.url.path, exc_info=exc)
+    return JSONResponse(status_code=500, content={"detail": "Внутренняя ошибка сервера"})
+
+
+setup_logging(get_settings().log_level)
 app = create_app()

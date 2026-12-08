@@ -40,7 +40,7 @@ class Env:
         data = GameCallback(action=action, game_id=game_id).pack()
         await self.dp.feed_update(self.bot, callback_update(user, data))
 
-    async def scalar(self, stmt):  # noqa: ANN001, ANN201
+    async def scalar(self, stmt):
         async with self.factory() as s:
             return await s.scalar(stmt)
 
@@ -111,7 +111,7 @@ async def test_new_game_flow(env: Env) -> None:
     assert await env.scalar(select(Participant.user_id).where(Participant.game_id == game.id)) == OWNER.id
 
 
-async def test_new_game_uses_bot_username_from_settings(session_factory) -> None:  # noqa: ANN001
+async def test_new_game_uses_bot_username_from_settings(session_factory) -> None:
     env = make_env(session_factory)
     env.dp["settings"].bot_username = "@my_santa_bot"
     _, code = await env.create_game()
@@ -159,7 +159,9 @@ async def test_join_game(env: Env) -> None:
     await env.send(BOB, f"/start join_{code}")
     assert env.tg.last_text(BOB.id) == "Ты в игре „Новый год 🎄“! Жди жеребьёвку 🎄"
     assert env.tg.last_text(OWNER.id) == texts.owner_new_participant("Боря", "Новый год 🎄", 2)
-    count = await env.scalar(select(func.count()).select_from(Participant).where(Participant.game_id == game_id))
+    count = await env.scalar(
+        select(func.count()).select_from(Participant).where(Participant.game_id == game_id)
+    )
     assert count == 2
 
 
@@ -334,7 +336,7 @@ async def test_join_after_close(env: Env) -> None:
     assert env.tg.last_text(DIMA.id) == texts.registration_closed("Новый год 🎄")
 
 
-async def test_broadcast_without_https_webapp(session_factory) -> None:  # noqa: ANN001
+async def test_broadcast_without_https_webapp(session_factory) -> None:
     env = make_env(session_factory, webapp_url="http://localhost:5173")
     game_id, code = await env.create_game()
     await join_all(env, code, BOB, VIKA)

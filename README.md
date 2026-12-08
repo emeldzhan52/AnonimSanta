@@ -41,12 +41,15 @@ uv run alembic upgrade head
 uv run alembic downgrade -1
 ```
 
-Тесты:
+Тесты и линтеры:
 
 ```bash
 cd backend
 uv run pytest
+uv run ruff check . && uv run ruff format --check . && uv run mypy app tests
 ```
+
+Уровень логов — `LOG_LEVEL` в `.env` (по умолчанию `INFO`).
 
 ## Webapp (React + Vite + TypeScript)
 
@@ -56,7 +59,7 @@ npm install
 npm run dev        # http://localhost:5173, запросы /api проксируются на :8000
 ```
 
-Сборка, линтер и тесты: `npm run build`, `npm run lint`, `npm test`.
+Проверки: `npm run typecheck` (tsc), `npm run lint` (eslint + oxlint), `npm test` (vitest), `npm run build`.
 
 Страница ручной проверки колеса (только в dev): http://localhost:5173/?dev=wheel — можно задать число секторов (2–30), target_index, быстрый режим и падение запроса; в журнале видно, на каком секторе колесо реально остановилось.
 

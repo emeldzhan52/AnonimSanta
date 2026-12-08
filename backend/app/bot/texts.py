@@ -4,6 +4,8 @@ from html import escape
 
 from app.db.models import GameStatus
 
+INTERNAL_ERROR = "Ой, что-то пошло не так 😔 Попробуй ещё раз чуть позже."
+
 # --- /start ---
 
 START = (

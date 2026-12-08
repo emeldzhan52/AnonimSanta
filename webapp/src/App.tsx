@@ -41,10 +41,12 @@ function GameApp() {
   const { screen, showRecipient, reload } = useGame(gameId)
   const reduced = useReducedMotion()
 
+  const botUsername = screen.kind === 'recipient' ? screen.game.bot_username : null
+
   const onWheelFinish = (recipient: Recipient) => {
     celebrate()
     if (reduced) showRecipient(recipient)
-    else window.setTimeout(() => showRecipient(recipient), REVEAL_DELAY_MS)
+    else window.setTimeout(() => { showRecipient(recipient); }, REVEAL_DELAY_MS)
   }
 
   return (
@@ -90,10 +92,12 @@ function GameApp() {
         <section className="screen">
           <h1>{screen.game.title}</h1>
           <RecipientCard name={screen.recipient.recipient_name} reveal={screen.justSpun && !reduced} />
-          {screen.game.bot_username ? (
+          {botUsername ? (
             <button
               className="button"
-              onClick={() => openWriteToRecipient(screen.game.bot_username!, screen.game.id)}
+              onClick={() => {
+                openWriteToRecipient(botUsername, screen.game.id)
+              }}
             >
               ✉️ Написать подопечному
             </button>

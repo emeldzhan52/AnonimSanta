@@ -65,9 +65,7 @@ class Game(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(128))
     invite_code: Mapped[str] = mapped_column(String(32), unique=True)
-    owner_id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey("users.id", ondelete="CASCADE"), index=True
-    )
+    owner_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"), index=True)
     status: Mapped[GameStatus] = mapped_column(
         _str_enum(GameStatus, "game_status"),
         default=GameStatus.REGISTRATION,
@@ -85,9 +83,7 @@ class Participant(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     game_id: Mapped[int] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), index=True)
-    user_id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey("users.id", ondelete="CASCADE"), index=True
-    )
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"), index=True)
     joined_at: Mapped[datetime] = _now()
     # NULL — участник ещё не крутил колесо.
     spun_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -104,9 +100,7 @@ class Assignment(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     game_id: Mapped[int] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), index=True)
-    santa_id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey("users.id", ondelete="CASCADE"), index=True
-    )
+    santa_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"), index=True)
     recipient_id: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
@@ -123,8 +117,6 @@ class Message(Base):
     to_user_id: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
-    direction: Mapped[MessageDirection] = mapped_column(
-        _str_enum(MessageDirection, "message_direction")
-    )
+    direction: Mapped[MessageDirection] = mapped_column(_str_enum(MessageDirection, "message_direction"))
     text: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = _now()

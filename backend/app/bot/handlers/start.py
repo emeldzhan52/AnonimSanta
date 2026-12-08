@@ -39,9 +39,10 @@ async def start_deep_link(
 
     result = await join_game(session, match.group(1), db_user.id)
     game = result.game
+    if game is None:  # JoinStatus.NOT_FOUND
+        await message.answer(texts.GAME_NOT_FOUND)
+        return
     match result.status:
-        case JoinStatus.NOT_FOUND:
-            await message.answer(texts.GAME_NOT_FOUND)
         case JoinStatus.CLOSED:
             await message.answer(texts.registration_closed(game.title))
         case JoinStatus.ALREADY_JOINED:

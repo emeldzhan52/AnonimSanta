@@ -5,12 +5,12 @@
 
 from pathlib import Path
 
-from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from sqlalchemy import create_engine, inspect
 
+from alembic import command
 from app.db.models import Base
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]

@@ -12,7 +12,6 @@ from app.db.models import User
 from app.services.games import TITLE_MAX_LENGTH, InvalidTitle, create_game_with_owner
 
 
-
 class NewGame(StatesGroup):
     title = State()
 
@@ -43,7 +42,7 @@ async def got_title(
     settings: Settings,
 ) -> None:
     try:
-        game = await create_game_with_owner(session, db_user.id, message.text)
+        game = await create_game_with_owner(session, db_user.id, message.text or "")
     except InvalidTitle:
         await message.answer(texts.TITLE_INVALID.format(max=TITLE_MAX_LENGTH))
         return
@@ -51,9 +50,7 @@ async def got_title(
     await state.clear()
     username = await get_bot_username(bot, settings)
     link = f"https://t.me/{username}?start=join_{game.invite_code}"
-    await message.answer(
-        texts.game_created(game.title, link), reply_markup=keyboards.manage_game(game.id)
-    )
+    await message.answer(texts.game_created(game.title, link), reply_markup=keyboards.manage_game(game.id))
 
 
 async def title_not_text(message: Message) -> None:

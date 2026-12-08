@@ -70,9 +70,9 @@ describe('sectorColor', () => {
 })
 
 describe('truncate', () => {
-  it('не трогает короткие имена', () => expect(truncate('Оля', 10)).toBe('Оля'))
-  it('обрезает длинные с многоточием', () => expect(truncate('Константинопольский', 8)).toBe('Констан…'))
-  it('не режет эмодзи пополам', () => expect(truncate('👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦', 2)).toBe('👨‍👩‍👧‍👦…'))
+  it('не трогает короткие имена', () => { expect(truncate('Оля', 10)).toBe('Оля'); })
+  it('обрезает длинные с многоточием', () => { expect(truncate('Константинопольский', 8)).toBe('Констан…'); })
+  it('не режет эмодзи пополам', () => { expect(truncate('👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦', 2)).toBe('👨‍👩‍👧‍👦…'); })
 })
 
 describe('angleFromTransform', () => {
@@ -81,5 +81,22 @@ describe('angleFromTransform', () => {
     const m = `matrix(${Math.cos(rad)}, ${Math.sin(rad)}, ${-Math.sin(rad)}, ${Math.cos(rad)}, 0, 0)`
     expect(angleFromTransform(m)).toBeCloseTo(30)
     expect(angleFromTransform('none')).toBeNull()
+  })
+})
+
+describe('подписи на колесе', () => {
+  it('длинные имена с эмодзи укладываются в сектор при 2…30 участниках', async () => {
+    const { labelMetrics } = await import('./wheelMath')
+    const name = 'Александра-Виктория 👩‍👩‍👧‍👦🎄 Константинопольская'
+    for (let n = MIN_SECTORS; n <= MAX_SECTORS; n++) {
+      const { fontSize, maxChars } = labelMetrics(n, 127, 90)
+      const label = truncate(name, maxChars)
+      const graphemes = [...new Intl.Segmenter('ru', { granularity: 'grapheme' }).segment(label)].length
+      expect(graphemes).toBeLessThanOrEqual(maxChars)
+      // ширина символа ≈ 0.6 кегля: подпись не длиннее отведённых 90 единиц
+      expect(graphemes * fontSize * 0.6).toBeLessThanOrEqual(90 + fontSize)
+      // высота строки не больше ширины сектора на середине подписи
+      expect(fontSize).toBeLessThanOrEqual((2 * Math.PI * 127) / n)
+    }
   })
 })

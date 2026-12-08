@@ -1,6 +1,8 @@
 // Обёртка над window.Telegram.WebApp (скрипт telegram-web-app.js подключён в index.html).
 // Типизирована только используемая часть API: https://core.telegram.org/bots/webapps
 
+const MAX_GAME_ID = 2 ** 31 - 1
+
 export const COLORS = {
   nightTop: '#0B1D3A',
   nightBottom: '#1E3A6E',
@@ -43,7 +45,7 @@ declare global {
 
 /** WebApp, если скрипт загрузился. Вне Telegram объект есть, но initData пустая. */
 export function getWebApp(): TelegramWebApp | undefined {
-  return window.Telegram?.WebApp
+  return typeof window === 'undefined' ? undefined : window.Telegram?.WebApp
 }
 
 /** Открыто ли приложение внутри Telegram (есть подписанные данные). */
@@ -88,12 +90,13 @@ function syncViewportHeight(tg: TelegramWebApp): void {
  * game_<id> (если приложение открыто прямой ссылкой t.me/<bot>/<app>?startapp=game_<id>).
  */
 export function readGameId(search: string = window.location.search): number | null {
+  // Значение может быть подделано: принимаем только положительное целое в диапазоне INTEGER.
   const fromQuery = new URLSearchParams(search).get('game')
   const fromStart = getWebApp()?.initDataUnsafe.start_param?.match(/^game_(\d+)$/)?.[1]
   const raw = fromQuery ?? fromStart
   if (!raw || !/^\d+$/.test(raw)) return null
   const id = Number(raw)
-  return Number.isSafeInteger(id) && id > 0 ? id : null
+  return Number.isSafeInteger(id) && id > 0 && id <= MAX_GAME_ID ? id : null
 }
 
 /**

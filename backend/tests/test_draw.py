@@ -150,9 +150,9 @@ async def test_draw_game_lost_race(session: AsyncSession) -> None:
     """Параллельный вызов успел закрыть регистрацию между проверкой и записью."""
     game_id, _ = await make_game(session, 3)
     engine = session.bind.sync_engine
-    fired = []
+    fired: list[bool] = []
 
-    def steal(conn, cursor, statement, parameters, context, executemany):  # noqa: ANN001
+    def steal(conn, cursor, statement, parameters, context, executemany):
         # Имитируем конкурента прямо перед нашим условным UPDATE.
         if not fired and statement.lstrip().upper().startswith("UPDATE GAMES"):
             fired.append(True)

@@ -3,7 +3,7 @@
 import itertools
 from collections.abc import AsyncGenerator
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
 from aiogram import Bot
 from aiogram.client.session.base import BaseSession
@@ -30,7 +30,9 @@ class FakeTelegram(BaseSession):
 
     async def make_request(self, bot: Bot, method: TelegramMethod[Any], timeout: int | None = None) -> Any:
         if isinstance(method, SendMessage | CopyMessage) and method.chat_id in self.blocked:
-            raise TelegramForbiddenError(method=method, message="Forbidden: bot was blocked by the user")
+            raise TelegramForbiddenError(
+                method=cast(TelegramMethod[Any], method), message="Forbidden: bot was blocked by the user"
+            )
         self.requests.append(method)
         if isinstance(method, GetMe):
             return BOT_USER
@@ -56,7 +58,8 @@ class FakeTelegram(BaseSession):
 
     def sent(self, chat_id: int | None = None) -> list[SendMessage]:
         return [
-            r for r in self.requests
+            r
+            for r in self.requests
             if isinstance(r, SendMessage) and (chat_id is None or r.chat_id == chat_id)
         ]
 
@@ -84,7 +87,7 @@ def tg_user(user_id: int, first_name: str, username: str | None = None) -> User:
 def message_update(user: User, text: str) -> Update:
     entities = None
     if text.startswith("/"):
-        entities = [MessageEntity(type="bot_command", offset=0, length=len(text.split()[0]))]
+        entities = [MessageEntity(type="bot_command", offset=0, length=len(text.split(maxsplit=1)[0]))]
     return Update(
         update_id=next(_update_ids),
         message=Message(
@@ -132,4 +135,4 @@ def callback_update(user: User, data: str) -> Update:
 
 
 def alerts(tg: FakeTelegram) -> list[str]:
-    return [r.text for r in tg.of_type(AnswerCallbackQuery) if r.show_alert]
+    return [r.text or "" for r in tg.of_type(AnswerCallbackQuery) if r.show_alert]

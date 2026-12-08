@@ -7,8 +7,9 @@ p[0] → p[1] → … → p[n-1] → p[0]. Так никто не дарит с�
 
 import secrets
 from datetime import UTC, datetime
+from typing import Any, cast
 
-from sqlalchemy import select, update
+from sqlalchemy import CursorResult, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
@@ -62,10 +63,7 @@ async def draw_game(session: AsyncSession, game_id: int, requested_by: int) -> l
     # FOR UPDATE блокирует строку игры в PostgreSQL; в SQLite игнорируется,
     # там от гонок защищает условный UPDATE ниже и уникальные ограничения.
     game = await session.scalar(
-        select(Game)
-        .where(Game.id == game_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
+        select(Game).where(Game.id == game_id).with_for_update().execution_options(populate_existing=True)
     )
     if game is None:
         raise GameNotFound(game_id)
@@ -76,9 +74,7 @@ async def draw_game(session: AsyncSession, game_id: int, requested_by: int) -> l
 
     user_ids = list(
         await session.scalars(
-            select(Participant.user_id)
-            .where(Participant.game_id == game_id)
-            .order_by(Participant.id)
+            select(Participant.user_id).where(Participant.game_id == game_id).order_by(Participant.id)
         )
     )
     if len(user_ids) < MIN_PARTICIPANTS:
@@ -96,7 +92,7 @@ async def draw_game(session: AsyncSession, game_id: int, requested_by: int) -> l
             .values(status=GameStatus.DRAWN, drawn_at=drawn_at)
             .execution_options(synchronize_session=False)
         )
-        if result.rowcount != 1:
+        if cast(CursorResult[Any], result).rowcount != 1:
             raise AlreadyDrawn(game_id)
         assignments = [
             Assignment(game_id=game_id, santa_id=santa, recipient_id=recipient)

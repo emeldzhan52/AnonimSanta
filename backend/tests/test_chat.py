@@ -44,7 +44,9 @@ async def setup_drawn_game(
         await draw_game(s, game.id, santa.id)
         await s.commit()
         recipient_id = await s.scalar(
-            select(Assignment.recipient_id).where(Assignment.game_id == game.id, Assignment.santa_id == santa.id)
+            select(Assignment.recipient_id).where(
+                Assignment.game_id == game.id, Assignment.santa_id == santa.id
+            )
         )
         user = await repo.get_user(s, recipient_id)
         return game.id, santa, tg_user(user.id, user.first_name, user.username)
@@ -82,7 +84,9 @@ async def test_santa_writes_recipient_replies(env: Env) -> None:
     assert incoming.text == f"{texts.FROM_SANTA}\n\nПривет! Что хочешь в подарок?"
     reply_btn = incoming.reply_markup.inline_keyboard[0][0]
     assert reply_btn.text == texts.BTN_REPLY
-    assert ChatCallback.unpack(reply_btn.callback_data) == ChatCallback(target=ChatTarget.SANTA, game_id=game_id)
+    assert ChatCallback.unpack(reply_btn.callback_data) == ChatCallback(
+        target=ChatTarget.SANTA, game_id=game_id
+    )
     assert env.tg.last_text(santa.id) == texts.MESSAGE_SENT
 
     await wait_rate_limit(env)
@@ -178,7 +182,13 @@ async def test_sticker_with_header(env: Env) -> None:
     game_id, santa, recipient = await setup_drawn_game(env.factory)
     await press_chat(env, santa, ChatTarget.RECIPIENT, game_id)
     sticker = Sticker(
-        file_id="s1", file_unique_id="su1", type="regular", width=512, height=512, is_animated=False, is_video=False
+        file_id="s1",
+        file_unique_id="su1",
+        type="regular",
+        width=512,
+        height=512,
+        is_animated=False,
+        is_video=False,
     )
     await env.dp.feed_update(env.bot, content_update(santa, sticker=sticker))
 
@@ -191,7 +201,9 @@ async def test_sticker_with_header(env: Env) -> None:
 async def test_unsupported_content(env: Env) -> None:
     game_id, santa, recipient = await setup_drawn_game(env.factory)
     await press_chat(env, santa, ChatTarget.RECIPIENT, game_id)
-    await env.dp.feed_update(env.bot, content_update(santa, contact={"phone_number": "+7", "first_name": "X"}))
+    await env.dp.feed_update(
+        env.bot, content_update(santa, contact={"phone_number": "+7", "first_name": "X"})
+    )
     assert env.tg.last_text(santa.id) == texts.UNSUPPORTED_CONTENT
     assert env.tg.to_chat(recipient.id) == []
 
@@ -254,7 +266,13 @@ async def test_recipient_never_sees_santa_identity(env: Env) -> None:
     await wait_rate_limit(env)
     await press_chat(env, santa, ChatTarget.RECIPIENT, game_id)
     sticker = Sticker(
-        file_id="s1", file_unique_id="su1", type="regular", width=1, height=1, is_animated=False, is_video=False
+        file_id="s1",
+        file_unique_id="su1",
+        type="regular",
+        width=1,
+        height=1,
+        is_animated=False,
+        is_video=False,
     )
     await env.dp.feed_update(env.bot, content_update(santa, sticker=sticker))
 
@@ -274,7 +292,9 @@ async def test_recipient_never_sees_santa_identity(env: Env) -> None:
 async def test_rate_limit_window(session: AsyncSession) -> None:
     game_id, santa, recipient = await setup_drawn_game(_factory_of(session))
     t0 = datetime(2026, 12, 24, 12, 0, 0, tzinfo=UTC)
-    await chat.record_message(session, game_id, santa.id, recipient.id, MessageDirection.SANTA_TO_RECIPIENT, "a", now=t0)
+    await chat.record_message(
+        session, game_id, santa.id, recipient.id, MessageDirection.SANTA_TO_RECIPIENT, "a", now=t0
+    )
     with pytest.raises(chat.RateLimited):
         await chat.check_can_send(session, santa.id, "b", now=t0 + timedelta(seconds=2.9))
     await chat.check_can_send(session, santa.id, "b", now=t0 + timedelta(seconds=3))
@@ -284,8 +304,14 @@ async def test_rate_limit_window(session: AsyncSession) -> None:
 
 async def test_resolve_peer_only_own_pair(session: AsyncSession) -> None:
     game_id, santa, recipient = await setup_drawn_game(_factory_of(session))
-    assert await chat.resolve_peer(session, game_id, santa.id, MessageDirection.SANTA_TO_RECIPIENT) == recipient.id
-    assert await chat.resolve_peer(session, game_id, recipient.id, MessageDirection.RECIPIENT_TO_SANTA) == santa.id
+    assert (
+        await chat.resolve_peer(session, game_id, santa.id, MessageDirection.SANTA_TO_RECIPIENT)
+        == recipient.id
+    )
+    assert (
+        await chat.resolve_peer(session, game_id, recipient.id, MessageDirection.RECIPIENT_TO_SANTA)
+        == santa.id
+    )
     with pytest.raises(chat.ChatGameNotFound):
         await chat.resolve_peer(session, game_id, 4242, MessageDirection.SANTA_TO_RECIPIENT)
 

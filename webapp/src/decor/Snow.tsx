@@ -80,7 +80,10 @@ export function Snow() {
       last = performance.now()
       frame = requestAnimationFrame(draw)
     }
-    const onVisibility = () => (document.hidden ? cancelAnimationFrame(frame) : start())
+    const onVisibility = () => {
+      if (document.hidden) cancelAnimationFrame(frame)
+      else start()
+    }
     document.addEventListener('visibilitychange', onVisibility)
     start()
 

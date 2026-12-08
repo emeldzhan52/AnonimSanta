@@ -19,7 +19,6 @@ from app.services.draw import (
 from app.services.games import check_can_close, close_registration, list_participants_for_owner
 
 
-
 def _error_text(error: DrawError) -> str:
     match error:
         case NotOwner():
@@ -38,7 +37,7 @@ def _display_name(first_name: str, username: str | None) -> str:
 
 
 async def show_participants(
-    callback: CallbackQuery, callback_data: GameCallback, session: AsyncSession, db_user: User
+    callback: CallbackQuery, callback_data: GameCallback, session: AsyncSession, db_user: User, bot: Bot
 ) -> None:
     try:
         game, participants = await list_participants_for_owner(session, callback_data.game_id, db_user.id)
@@ -46,20 +45,23 @@ async def show_participants(
         await callback.answer(_error_text(e), show_alert=True)
         return
     names = [_display_name(p.user.first_name, p.user.username) for p in participants]
-    await callback.message.answer(texts.participants_list(game.title, names))
+    # Пишем в личку по ID: исходное сообщение с кнопкой могло стать недоступным (старше 48 ч).
+    await bot.send_message(callback.from_user.id, texts.participants_list(game.title, names))
     await callback.answer()
 
 
 async def ask_close(
-    callback: CallbackQuery, callback_data: GameCallback, session: AsyncSession, db_user: User
+    callback: CallbackQuery, callback_data: GameCallback, session: AsyncSession, db_user: User, bot: Bot
 ) -> None:
     try:
         game, count = await check_can_close(session, callback_data.game_id, db_user.id)
     except DrawError as e:
         await callback.answer(_error_text(e), show_alert=True)
         return
-    await callback.message.answer(
-        texts.confirm_close(game.title, count), reply_markup=keyboards.confirm_close(game.id)
+    await bot.send_message(
+        callback.from_user.id,
+        texts.confirm_close(game.title, count),
+        reply_markup=keyboards.confirm_close(game.id),
     )
     await callback.answer()
 
@@ -109,7 +111,9 @@ async def confirm_close(
 
 def build_router() -> Router:
     router = Router(name="manage")
-    router.callback_query.register(show_participants, GameCallback.filter(F.action == GameAction.PARTICIPANTS))
+    router.callback_query.register(
+        show_participants, GameCallback.filter(F.action == GameAction.PARTICIPANTS)
+    )
     router.callback_query.register(ask_close, GameCallback.filter(F.action == GameAction.CLOSE))
     router.callback_query.register(cancel_close, GameCallback.filter(F.action == GameAction.CLOSE_CANCEL))
     router.callback_query.register(confirm_close, GameCallback.filter(F.action == GameAction.CLOSE_CONFIRM))

@@ -8,6 +8,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import BotCommand
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.bot.errors import on_error
 from app.bot.handlers import build_router
 from app.bot.middlewares import DbSessionMiddleware
 from app.config import Settings
@@ -31,6 +32,7 @@ def create_dispatcher(
     # Бот работает только в личке.
     dp.message.filter(F.chat.type == "private")
     dp.include_router(build_router())
+    dp.errors.register(on_error)
     return dp
 
 

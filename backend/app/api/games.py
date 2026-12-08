@@ -1,8 +1,9 @@
 """Эндпоинты Mini App: /api/games/{id}, /wheel, /spin, /recipient."""
 
 from datetime import datetime
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Path, status
 from pydantic import BaseModel
 
 from app.api.auth import CurrentUser
@@ -12,6 +13,9 @@ from app.services import miniapp
 from app.services.draw import GameNotFound
 
 router = APIRouter(prefix="/games", tags=["games"])
+
+# Подделанный ?game= не должен ронять запрос: только положительные INTEGER.
+GameId = Annotated[int, Path(gt=0, le=2**31 - 1)]
 
 
 class GameOut(BaseModel):
@@ -52,9 +56,7 @@ _handled = tuple(ERRORS)
 
 
 @router.get("/{game_id}")
-async def get_game(
-    game_id: int, session: SessionDep, settings: SettingsDep, user: CurrentUser
-) -> GameOut:
+async def get_game(game_id: GameId, session: SessionDep, settings: SettingsDep, user: CurrentUser) -> GameOut:
     try:
         view = await miniapp.get_game_view(session, game_id, user.id)
     except _handled as e:
@@ -63,7 +65,7 @@ async def get_game(
 
 
 @router.get("/{game_id}/wheel")
-async def get_wheel(game_id: int, session: SessionDep, user: CurrentUser) -> WheelOut:
+async def get_wheel(game_id: GameId, session: SessionDep, user: CurrentUser) -> WheelOut:
     try:
         names = await miniapp.get_wheel(session, game_id, user.id)
     except _handled as e:
@@ -72,7 +74,7 @@ async def get_wheel(game_id: int, session: SessionDep, user: CurrentUser) -> Whe
 
 
 @router.post("/{game_id}/spin")
-async def spin(game_id: int, session: SessionDep, user: CurrentUser) -> RecipientOut:
+async def spin(game_id: GameId, session: SessionDep, user: CurrentUser) -> RecipientOut:
     try:
         result = await miniapp.spin(session, game_id, user.id)
     except _handled as e:
@@ -82,7 +84,7 @@ async def spin(game_id: int, session: SessionDep, user: CurrentUser) -> Recipien
 
 
 @router.get("/{game_id}/recipient")
-async def get_recipient(game_id: int, session: SessionDep, user: CurrentUser) -> RecipientOut:
+async def get_recipient(game_id: GameId, session: SessionDep, user: CurrentUser) -> RecipientOut:
     try:
         result = await miniapp.get_recipient(session, game_id, user.id)
     except _handled as e:

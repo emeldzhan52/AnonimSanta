@@ -7,9 +7,7 @@ from app.db.models import Game
 
 
 def _btn(text: str, action: GameAction, game_id: int) -> InlineKeyboardButton:
-    return InlineKeyboardButton(
-        text=text, callback_data=GameCallback(action=action, game_id=game_id).pack()
-    )
+    return InlineKeyboardButton(text=text, callback_data=GameCallback(action=action, game_id=game_id).pack())
 
 
 def manage_game(game_id: int) -> InlineKeyboardMarkup:
@@ -33,9 +31,7 @@ def confirm_close(game_id: int) -> InlineKeyboardMarkup:
 
 
 def _chat_btn(text: str, target: ChatTarget, game_id: int) -> InlineKeyboardButton:
-    return InlineKeyboardButton(
-        text=text, callback_data=ChatCallback(target=target, game_id=game_id).pack()
-    )
+    return InlineKeyboardButton(text=text, callback_data=ChatCallback(target=target, game_id=game_id).pack())
 
 
 def chat_buttons(game_id: int) -> list[list[InlineKeyboardButton]]:
@@ -57,7 +53,9 @@ def choose_chat_game(target: ChatTarget, games: list[tuple[int, str]]) -> Inline
     return builder.as_markup()
 
 
-def my_games(owned_open_games: list[Game], chat_games: list[Game] | None = None) -> InlineKeyboardMarkup | None:
+def my_games(
+    owned_open_games: list[Game], chat_games: list[Game] | None = None
+) -> InlineKeyboardMarkup | None:
     chat_games = chat_games or []
     if not owned_open_games and not chat_games:
         return None

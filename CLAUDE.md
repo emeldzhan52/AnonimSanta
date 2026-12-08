@@ -39,11 +39,12 @@ uv run alembic upgrade head
 uv run alembic revision --autogenerate -m "..."   # после правки моделей
 uv run uvicorn app.main:app --reload --port 8000
 uv run pytest
+uv run ruff check . && uv run ruff format --check . && uv run mypy app tests
 
 # webapp
 cd webapp && npm install
 npm run dev
-npm run build && npm run lint && npm test
+npm run typecheck && npm run lint && npm test && npm run build   # lint = eslint + oxlint
 ```
 
 ## Правила
@@ -66,4 +67,8 @@ npm run build && npm run lint && npm test
 - Тесты API: `create_app(settings)` + `dependency_overrides[get_session]`, initData подписывается в тесте (`tests/test_api.py::sign`).
 - Любая анимация уважает `prefers-reduced-motion` (`useReducedMotion`): без снега и конфетти, колесо 2 с.
 - Колесо — только визуализация: сектор остановки берётся из `target_index` ответа `/spin`, а не выбирается на клиенте.
+- Перед коммитом зелёные: pytest, ruff, mypy (strict для app/), tsc, eslint (strictTypeChecked), vitest.
+- TypeScript в webapp — 6.0: typescript-eslint пока не поддерживает TS 7. Не обновлять до 7, пока поддержка не появится.
+- Ошибки: бот — `app/bot/errors.py::on_error` (лог + вежливый ответ), API — обработчик в `main.py` (500 без деталей). Логи — `app/logging_config.py`.
+- ID игр из внешних источников (URL, callback_data) ограничены 1…2³¹−1 — подделка не должна ронять БД.
 - Работаем по этапам из `PROJECT.md`, не забегая вперёд.

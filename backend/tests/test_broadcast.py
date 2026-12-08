@@ -5,7 +5,6 @@ from aiogram import Bot
 from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
 from aiogram.methods import SendMessage
 
-from app.bot import broadcast as broadcast_module
 from app.bot.broadcast import broadcast
 from tests.fakes import FakeTelegram
 
@@ -32,7 +31,7 @@ async def test_broadcast_handles_errors_and_delays(monkeypatch: pytest.MonkeyPat
     async def fake_sleep(seconds: float) -> None:
         sleeps.append(seconds)
 
-    monkeypatch.setattr(broadcast_module.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr("app.bot.broadcast.asyncio.sleep", fake_sleep)
     tg = FlakyTelegram()
     tg.blocked.add(4)
     bot = Bot(token="42:TEST", session=tg)

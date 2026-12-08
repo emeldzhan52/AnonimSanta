@@ -38,7 +38,8 @@ async def get_or_create_user(
         except IntegrityError:
             # Параллельный апдейт успел создать того же пользователя.
             user = await session.get(User, user_id, populate_existing=True)
-            assert user is not None
+            if user is None:  # pragma: no cover
+                raise
         else:
             return user
     if user.first_name != first_name or user.username != username:
@@ -80,9 +81,7 @@ async def _get_participant(session: AsyncSession, game_id: int, user_id: int) ->
     )
 
 
-async def add_participant(
-    session: AsyncSession, game_id: int, user_id: int
-) -> tuple[Participant, bool]:
+async def add_participant(session: AsyncSession, game_id: int, user_id: int) -> tuple[Participant, bool]:
     """Добавляет пользователя в игру. Идемпотентно: возвращает (участник, создан_ли_сейчас)."""
     existing = await _get_participant(session, game_id, user_id)
     if existing is not None:

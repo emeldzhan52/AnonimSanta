@@ -95,9 +95,7 @@ async def get_wheel(session: AsyncSession, game_id: int, user_id: int) -> list[s
 
 async def _result(session: AsyncSession, game_id: int, user_id: int, spun_at: datetime) -> SpinResult:
     recipient_id = await session.scalar(
-        select(Assignment.recipient_id).where(
-            Assignment.game_id == game_id, Assignment.santa_id == user_id
-        )
+        select(Assignment.recipient_id).where(Assignment.game_id == game_id, Assignment.santa_id == user_id)
     )
     if recipient_id is None:  # участник без пары — данные повреждены
         raise NotDrawn(game_id)
@@ -119,7 +117,8 @@ async def spin(session: AsyncSession, game_id: int, user_id: int) -> SpinResult:
             .execution_options(synchronize_session=False)
         )
         await session.refresh(participant, ["spun_at"])
-    assert participant.spun_at is not None
+    if participant.spun_at is None:  # pragma: no cover — UPDATE выше гарантирует значение
+        raise NotSpun(game_id)
     return await _result(session, game_id, user_id, participant.spun_at)
 
 

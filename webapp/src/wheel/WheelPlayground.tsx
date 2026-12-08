@@ -49,7 +49,7 @@ export default function WheelPlayground() {
               max={MAX_SECTORS}
               value={n}
               data-testid="n"
-              onChange={(e) => setN(Number(e.target.value))}
+              onChange={(e) => { setN(Number(e.target.value)); }}
             />
           </label>
           <label>
@@ -60,15 +60,15 @@ export default function WheelPlayground() {
               max={n - 1}
               value={safeTarget}
               data-testid="target"
-              onChange={(e) => setTarget(Math.max(0, Math.min(n - 1, Number(e.target.value))))}
+              onChange={(e) => { setTarget(Math.max(0, Math.min(n - 1, Number(e.target.value)))); }}
             />
           </label>
           <label>
-            <input type="checkbox" checked={fast} data-testid="fast" onChange={(e) => setFast(e.target.checked)} /> быстро
+            <input type="checkbox" checked={fast} data-testid="fast" onChange={(e) => { setFast(e.target.checked); }} /> быстро
             (0,6 с)
           </label>
           <label>
-            <input type="checkbox" checked={fail} data-testid="fail" onChange={(e) => setFail(e.target.checked)} /> запрос
+            <input type="checkbox" checked={fail} data-testid="fail" onChange={(e) => { setFail(e.target.checked); }} /> запрос
             падает
           </label>
         </div>

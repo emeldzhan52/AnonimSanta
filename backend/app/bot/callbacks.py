@@ -1,6 +1,11 @@
 from enum import StrEnum
+from typing import Annotated
 
 from aiogram.filters.callback_data import CallbackData
+from pydantic import Field
+
+# ID игры из callback_data может быть подделан: ограничиваем диапазоном INTEGER в БД.
+GameId = Annotated[int, Field(ge=0, le=2**31 - 1)]
 
 
 class GameAction(StrEnum):
@@ -12,7 +17,7 @@ class GameAction(StrEnum):
 
 class GameCallback(CallbackData, prefix="g"):
     action: GameAction
-    game_id: int
+    game_id: GameId
 
 
 class ChatTarget(StrEnum):
@@ -23,4 +28,4 @@ class ChatTarget(StrEnum):
 class ChatCallback(CallbackData, prefix="m"):
     target: ChatTarget
     # 0 — игра не выбрана: спросить, в какой.
-    game_id: int = 0
+    game_id: GameId = 0

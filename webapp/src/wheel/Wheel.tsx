@@ -218,7 +218,7 @@ export function Wheel<T extends { target_index: number }>({
 function bounce(el: HTMLElement | null) {
   if (!el) return
   el.classList.remove('tick')
-  void el.offsetWidth // перезапуск CSS-анимации
+  el.getBoundingClientRect() // принудительный reflow перезапускает CSS-анимацию
   el.classList.add('tick')
 }
 

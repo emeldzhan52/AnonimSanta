@@ -59,9 +59,7 @@ async def get_chat_game(session: AsyncSession, game_id: int, user_id: int) -> Ch
     raise ChatGameNotFound(game_id)
 
 
-async def resolve_peer(
-    session: AsyncSession, game_id: int, user_id: int, direction: MessageDirection
-) -> int:
+async def resolve_peer(session: AsyncSession, game_id: int, user_id: int, direction: MessageDirection) -> int:
     """ID адресата: подопечный (santa_to_recipient) или Санта (recipient_to_santa)."""
     if direction is MessageDirection.SANTA_TO_RECIPIENT:
         stmt = select(Assignment.recipient_id).where(
@@ -92,9 +90,7 @@ async def check_can_send(
     """Проверяет длину и частоту (не чаще RATE_LIMIT). Бросает TooLong / RateLimited."""
     if len(text) > max_length:
         raise TooLong(len(text))
-    last = await session.scalar(
-        select(func.max(Message.created_at)).where(Message.from_user_id == user_id)
-    )
+    last = await session.scalar(select(func.max(Message.created_at)).where(Message.from_user_id == user_id))
     if last is not None:
         now = now or datetime.now(UTC)
         elapsed = now - _as_utc(last)

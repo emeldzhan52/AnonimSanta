@@ -5,14 +5,14 @@ os.environ.setdefault("BOT_TOKEN", "")
 os.environ["RUN_BOT"] = "false"
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///:memory:"
 
-from collections.abc import AsyncIterator  # noqa: E402
+from collections.abc import AsyncIterator
 
-import pytest  # noqa: E402
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker  # noqa: E402
-from sqlalchemy.pool import StaticPool  # noqa: E402
+import pytest
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.pool import StaticPool
 
-from app.db.models import Base  # noqa: E402
-from app.db.session import make_engine  # noqa: E402
+from app.db.models import Base
+from app.db.session import make_engine
 
 
 @pytest.fixture

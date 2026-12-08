@@ -9,14 +9,14 @@ export function celebrate(): void {
   getWebApp()?.HapticFeedback.notificationOccurred('success')
   if (prefersReducedMotion()) return
   const base = { colors: PALETTE, disableForReducedMotion: true, zIndex: 50 }
-  confetti({ ...base, particleCount: 90, spread: 75, startVelocity: 45, origin: { y: 0.6 } })
+  void confetti({ ...base, particleCount: 90, spread: 75, startVelocity: 45, origin: { y: 0.6 } })
   window.setTimeout(() => {
-    confetti({ ...base, particleCount: 50, angle: 60, spread: 60, origin: { x: 0, y: 0.7 } })
-    confetti({ ...base, particleCount: 50, angle: 120, spread: 60, origin: { x: 1, y: 0.7 } })
+    void confetti({ ...base, particleCount: 50, angle: 60, spread: 60, origin: { x: 0, y: 0.7 } })
+    void confetti({ ...base, particleCount: 50, angle: 120, spread: 60, origin: { x: 1, y: 0.7 } })
   }, 250)
   // «Снежинки» — белые круглые частицы, медленно падающие сверху.
   window.setTimeout(() => {
-    confetti({
+    void confetti({
       ...base,
       particleCount: 40,
       colors: ['#F8FAFC'],

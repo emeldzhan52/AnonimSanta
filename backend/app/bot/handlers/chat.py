@@ -115,7 +115,9 @@ async def _deliver(
             )
         elif message.sticker:
             await bot.send_message(peer_id, header, reply_markup=markup)
-            await bot.copy_message(chat_id=peer_id, from_chat_id=message.chat.id, message_id=message.message_id)
+            await bot.copy_message(
+                chat_id=peer_id, from_chat_id=message.chat.id, message_id=message.message_id
+            )
         else:
             return False
     except TelegramAPIError as e:

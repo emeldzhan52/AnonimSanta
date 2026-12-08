@@ -8,16 +8,12 @@ from app.db.models import GameStatus, User
 from app.services.games import list_user_games
 
 
-
 async def cmd_my(message: Message, session: AsyncSession, db_user: User) -> None:
     games = await list_user_games(session, db_user.id)
     if not games:
         await message.answer(texts.NO_GAMES)
         return
-    lines = [
-        texts.my_game_line(g.game.title, g.game.status, g.participants_count, g.is_owner)
-        for g in games
-    ]
+    lines = [texts.my_game_line(g.game.title, g.game.status, g.participants_count, g.is_owner) for g in games]
     manageable = [g.game for g in games if g.is_owner and g.game.status is GameStatus.REGISTRATION]
     chat_games = [g.game for g in games if g.game.status is not GameStatus.REGISTRATION]
     text = texts.MY_GAMES_HEADER + "\n".join(lines)
