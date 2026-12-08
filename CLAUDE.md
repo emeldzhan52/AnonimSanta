@@ -9,10 +9,11 @@ backend/                 Python 3.12, uv, pyproject.toml
   app/
     config.py            настройки (pydantic-settings, читает ../.env)
     main.py              FastAPI + бот (polling в dev) в одном процессе через lifespan
-    db/                  модели SQLAlchemy 2 (async) и сессия
+    db/                  модели SQLAlchemy 2 (models.py) и движок/сессия (session.py)
     bot/                 aiogram 3: роутеры (handlers.py), тексты (texts.py)
     api/                 роутеры FastAPI, все под префиксом /api
-    services/            бизнес-логика
+    services/            бизнес-логика; repo.py — доступ к данным
+  alembic/               миграции (async env.py, render_as_batch для SQLite)
   tests/                 pytest + pytest-asyncio (asyncio_mode=auto), httpx
 webapp/                  React + Vite + TypeScript (Mini App), прокси /api → :8000
 .env.example             BOT_TOKEN, BOT_USERNAME, WEBAPP_URL, DATABASE_URL
@@ -23,6 +24,8 @@ webapp/                  React + Vite + TypeScript (Mini App), прокси /api
 ```bash
 # backend
 cd backend && uv sync
+uv run alembic upgrade head
+uv run alembic revision --autogenerate -m "..."   # после правки моделей
 uv run uvicorn app.main:app --reload --port 8000
 uv run pytest
 
@@ -36,6 +39,9 @@ npm run build && npm run lint
 
 - Бизнес-логика только в `backend/app/services/`. Хендлеры бота и эндпоинты API лишь разбирают вход, вызывают сервисы и форматируют ответ.
 - Весь код асинхронный: async SQLAlchemy (aiosqlite/asyncpg), async-хендлеры, без блокирующих вызовов.
+- Функции сервисов делают `flush`, а не `commit`: транзакцией управляет вызывающий код (одна транзакция на апдейт бота или HTTP-запрос).
+- Любое изменение моделей сопровождается миграцией Alembic; `tests/test_migrations.py` проверяет, что миграции совпадают с моделями.
+- Ленивые связи в моделях выключены (`lazy="raise"`): нужные связи грузить явно через `selectinload`.
 - Тексты бота на русском и лежат в `bot/texts.py`.
 - Никакие секреты не коммитить: токены только в `.env` (он в `.gitignore`), в репозитории только `.env.example`.
 - Тесты не ходят в Telegram: апдейты прогоняются через `Dispatcher.feed_update` с фейковой сессией (см. `tests/test_bot.py`).

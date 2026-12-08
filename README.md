@@ -19,6 +19,7 @@ cp .env.example .env   # и впиши BOT_TOKEN, BOT_USERNAME
 ```bash
 cd backend
 uv sync                                   # создаст .venv и поставит зависимости
+uv run alembic upgrade head               # создаст/обновит БД (по умолчанию backend/santa.db)
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
@@ -27,6 +28,15 @@ uv run uvicorn app.main:app --reload --port 8000
 - Без токена (или с `RUN_BOT=false`) запускается только API.
 
 Без uv: `python3.12 -m venv .venv && source .venv/bin/activate && pip install -e . pytest pytest-asyncio httpx`, затем `uvicorn app.main:app --reload`.
+
+Миграции (Alembic, async-движок, URL берётся из `DATABASE_URL`):
+
+```bash
+cd backend
+uv run alembic revision --autogenerate -m "что изменилось"   # после правки app/db/models.py
+uv run alembic upgrade head
+uv run alembic downgrade -1
+```
 
 Тесты:
 
