@@ -56,7 +56,9 @@ npm install
 npm run dev        # http://localhost:5173, запросы /api проксируются на :8000
 ```
 
-Сборка и линтер: `npm run build`, `npm run lint`.
+Сборка, линтер и тесты: `npm run build`, `npm run lint`, `npm test`.
+
+Страница ручной проверки колеса (только в dev): http://localhost:5173/?dev=wheel — можно задать число секторов (2–30), target_index, быстрый режим и падение запроса; в журнале видно, на каком секторе колесо реально остановилось.
 
 Открыть Mini App в обычном браузере без Telegram:
 1. В корневом `.env` поставь `DEBUG=true` и перезапусти backend.

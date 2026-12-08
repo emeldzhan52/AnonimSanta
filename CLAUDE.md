@@ -21,6 +21,8 @@ webapp/                  React + Vite + TypeScript (Mini App), прокси /api
   src/telegram.ts        обёртка над window.Telegram.WebApp (telegram-web-app.js в index.html)
   src/api.ts             клиент API: «tma <initData>», в dev вне Telegram «debug <VITE_DEBUG_USER_ID>»
   src/useGame.ts         загрузка игры и выбор экрана; App.tsx — экраны-состояния
+  src/wheel/             колесо: wheelMath.ts (геометрия, угол остановки; тесты vitest),
+                         Wheel.tsx (SVG + CSS transform), WheelPlayground.tsx (/?dev=wheel, только dev)
 .env.example             BOT_TOKEN, BOT_USERNAME, WEBAPP_URL, DATABASE_URL
 ```
 
@@ -37,7 +39,7 @@ uv run pytest
 # webapp
 cd webapp && npm install
 npm run dev
-npm run build && npm run lint
+npm run build && npm run lint && npm test
 ```
 
 ## Правила
@@ -56,4 +58,5 @@ npm run build && npm run lint
 - API Mini App авторизуется только через `Authorization: tma <initData>` (подпись HMAC, срок 24 ч). `debug <user_id>` работает лишь при `DEBUG=true` — в проде false.
 - API и бот никогда не отдают, кто чей Санта: пользователь видит только своего подопечного и имена участников, без ID.
 - Тесты API: `create_app(settings)` + `dependency_overrides[get_session]`, initData подписывается в тесте (`tests/test_api.py::sign`).
+- Колесо — только визуализация: сектор остановки берётся из `target_index` ответа `/spin`, а не выбирается на клиенте.
 - Работаем по этапам из `PROJECT.md`, не забегая вперёд.

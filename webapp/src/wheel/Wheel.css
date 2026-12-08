@@ -1,0 +1,109 @@
+.wheel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.wheel-stage {
+  position: relative;
+  width: min(86vw, 360px);
+  aspect-ratio: 1;
+  margin-top: 28px; /* место под указатель */
+}
+
+.wheel-disc {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 4px rgb(244 196 48 / 0.35),
+    0 12px 40px rgb(0 0 0 / 0.45);
+  will-change: transform;
+}
+
+.wheel-disc svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: inherit;
+}
+
+.wheel-pointer {
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  transform-origin: 50% 20%;
+  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.4));
+}
+
+.wheel-pointer.tick {
+  animation: pointer-tick 120ms ease-out;
+}
+
+@keyframes pointer-tick {
+  40% {
+    transform: translateX(-50%) translateY(-4px) rotate(-8deg);
+  }
+}
+
+/* Кнопка-звезда в центре */
+.wheel-star {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 38%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: none;
+  padding: 0;
+  background: var(--gold, #f4c430);
+  clip-path: polygon(
+    50.0% 3.0%,
+    66.5% 30.3%,
+    97.6% 37.5%,
+    76.6% 61.7%,
+    79.4% 93.5%,
+    50.0% 81.0%,
+    20.6% 93.5%,
+    23.4% 61.7%,
+    2.4% 37.5%,
+    33.5% 30.3%
+  );
+  color: var(--night-top, #0b1d3a);
+  font-weight: 800;
+  font-size: clamp(10px, 3.1vw, 13px);
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.5));
+  transition: transform 150ms ease;
+}
+
+.wheel-star span {
+  display: block;
+  margin-top: 10%;
+}
+
+.wheel-star:not(:disabled):active {
+  transform: translate(-50%, -50%) scale(0.92);
+}
+
+.wheel-star:disabled {
+  cursor: default;
+  filter: grayscale(0.3) brightness(0.9);
+}
+
+.wheel-star:focus-visible {
+  outline: 3px solid var(--snow, #f8fafc);
+  outline-offset: 4px;
+}
+
+.wheel-error {
+  min-height: 1.4em;
+  margin: 0;
+  color: #ffd1d6;
+  text-align: center;
+}

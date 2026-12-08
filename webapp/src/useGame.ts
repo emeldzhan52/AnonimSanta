@@ -8,7 +8,7 @@ export type Screen =
   | { kind: 'recipient'; game: Game; recipient: Recipient; justSpun: boolean }
   | { kind: 'error'; message: string; retryable: boolean }
 
-function errorScreen(error: unknown): Screen {
+export function errorScreen(error: unknown): Screen {
   if (error instanceof ApiError) {
     switch (error.status) {
       case 401:
@@ -46,7 +46,6 @@ async function fetchScreen(gameId: number): Promise<Screen> {
 /** Загружает игру и управляет экранами. */
 export function useGame(gameId: number | null) {
   const [screen, setScreen] = useState<Screen>(() => (gameId === null ? NO_GAME : { kind: 'loading' }))
-  const [spinning, setSpinning] = useState(false)
 
   useEffect(() => {
     if (gameId === null) return
@@ -65,19 +64,14 @@ export function useGame(gameId: number | null) {
     setScreen(await fetchScreen(gameId))
   }, [gameId])
 
-  /** Заглушка вращения: сразу показывает результат (колесо — этап 7). */
-  const spin = useCallback(async () => {
-    if (screen.kind !== 'ready' || spinning) return
-    setSpinning(true)
-    try {
-      const recipient = await api.spin(screen.game.id)
-      setScreen({ kind: 'recipient', game: { ...screen.game, spun: true }, recipient, justSpun: true })
-    } catch (error) {
-      setScreen(errorScreen(error))
-    } finally {
-      setSpinning(false)
-    }
-  }, [screen, spinning])
+  /** Колесо остановилось — показываем карточку подопечного. */
+  const showRecipient = useCallback((recipient: Recipient) => {
+    setScreen((current) =>
+      current.kind === 'ready'
+        ? { kind: 'recipient', game: { ...current.game, spun: true }, recipient, justSpun: true }
+        : current,
+    )
+  }, [])
 
-  return { screen, spinning, spin, reload }
+  return { screen, showRecipient, reload }
 }

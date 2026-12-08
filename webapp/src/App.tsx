@@ -1,10 +1,34 @@
-import { useMemo } from 'react'
+import { lazy, Suspense, useMemo } from 'react'
+import { api, ApiError } from './api'
 import { readGameId } from './telegram'
 import { useGame } from './useGame'
+import { Wheel } from './wheel/Wheel'
+
+// Dev-страница проверки колеса: /?dev=wheel (в продакшен-сборку не попадает).
+const WheelPlayground = import.meta.env.DEV ? lazy(() => import('./wheel/WheelPlayground')) : null
+
+function spinErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 409) return 'Жеребьёвка ещё не готова — обнови приложение чуть позже 🎄'
+    if (error.status === 401 || error.status === 403) return 'Нет доступа к этой игре 🤔 Открой приложение из бота.'
+  }
+  return 'Не получилось крутануть колесо 😔 Проверь интернет и попробуй ещё раз'
+}
 
 export default function App() {
+  if (WheelPlayground && new URLSearchParams(window.location.search).get('dev') === 'wheel') {
+    return (
+      <Suspense fallback={null}>
+        <WheelPlayground />
+      </Suspense>
+    )
+  }
+  return <GameApp />
+}
+
+function GameApp() {
   const gameId = useMemo(() => readGameId(), [])
-  const { screen, spinning, spin, reload } = useGame(gameId)
+  const { screen, showRecipient, reload } = useGame(gameId)
 
   return (
     <main className="app">
@@ -31,15 +55,13 @@ export default function App() {
       {screen.kind === 'ready' && (
         <section className="screen">
           <h1>{screen.game.title}</h1>
-          <div className="wheel-stub" aria-label="Колесо (заглушка)">
-            {screen.names.map((name, i) => (
-              <span key={`${i}-${name}`}>{name}</span>
-            ))}
-          </div>
-          <p className="lead">Готов крутить? 🎡</p>
-          <button className="button" onClick={() => void spin()} disabled={spinning}>
-            {spinning ? 'Крутим…' : 'Крутить'}
-          </button>
+          <p className="lead">Крути колесо и узнай, кому даришь подарок 🎁</p>
+          <Wheel
+            names={screen.names}
+            onSpin={() => api.spin(screen.game.id)}
+            onFinish={(recipient) => showRecipient(recipient)}
+            errorMessage={spinErrorMessage}
+          />
         </section>
       )}
 
